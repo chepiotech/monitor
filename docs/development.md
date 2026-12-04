@@ -1,0 +1,14 @@
+# Development and verification
+
+The application has two independent display choices. Windows designates the primary display used for game attribution. The user places the dashboard on any display and can pin it above ordinary windows. A missing measurement must be distinguishable from a measured zero.
+
+| Stage | What to deliver | Why | Acceptance check |
+| --- | --- | --- | --- |
+| 1. Product and architecture | Target platform, sources of measurements, packaging and this delivery record | Define what the numbers mean before building the UI | Review each requested capability against a named source or Windows API |
+| 2. Native telemetry | Rust CPU and memory sampler, per-swap-chain FPS computation and capture lifecycle | Sample actual frame presentation independently of dashboard repainting | Exercise distinct processes, swap chains, display IDs, invalid samples and stale data |
+| 3. Sensors and inventory | Enumerate devices and sensor units, read hardware off the UI thread | Expose the devices available on the user's particular PC | Inspect a live hardware snapshot and exercise missing sensors |
+| 4. Desktop dashboard | Overview, device details, compact mode, topmost control, independent screen placement and persisted preferences | Keep key readings legible on a second monitor | Launch the application, switch modes and verify restoration and visibility |
+| 5. Windows setup | Build an offline per-user installer with the Chepio identity, dependency notices, corresponding sources and uninstall support | A recipient can install the whole application from one download | Install into a clean location, launch, reinstall and uninstall |
+| 6. Release | User guide, repeatable build, verification results and versioned download with SHA-256 | Deliver an identifiable, testable Windows binary | Check the release asset against the locally verified installer |
+
+Each stage is a separate change pushed to GitHub after its checks. The release guide records the environment and distinguishes hardware observations from synthetic test cases.

@@ -4,7 +4,13 @@
 
 On the first launch, the dashboard chooses the screen whose work area begins highest in Windows display settings. Drag the title bar, or open **••• → Разместить панель на экране** to choose a display. The menu identifies the primary screen. Closing the application saves its coordinates, display, size, compact mode, FPS setting and pin setting. If a saved display is disconnected, the dashboard opens on the primary display.
 
-**Поверх окон** toggles always-on-top. Its highlighted border means pinning is active. **Компактно** shows FPS, CPU, GPU and RAM with temperatures below the load readings. Use **Ctrl+T** to pin and **Ctrl+M** to switch size. Exclusive fullscreen may own its display, so put the dashboard on the upper display or use a borderless game window.
+**Поверх окон** toggles always-on-top. Its highlighted border means pinning is active. Exclusive fullscreen may own its display, so put the dashboard on the upper display or use a borderless game window.
+
+## Use the small desktop widget
+
+Choose **Виджет** or press **Ctrl+M**. The borderless strip measures 260 × 52 logical pixels and follows Windows display scaling. It shows primary-display FPS, CPU and GPU load with temperatures, and RAM usage with the amount in use. The main readings use 14-unit type, and the labels use 10-unit type. Hover over the FPS reading to see its source.
+
+Open **⋮ → Развернуть панель** to return to the dashboard. The same menu contains pinning, display, FPS and automatic startup controls. **Ctrl+T** also toggles pinning.
 
 ## Read game FPS
 

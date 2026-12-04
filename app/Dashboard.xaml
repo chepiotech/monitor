@@ -4,6 +4,7 @@
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" WindowStartupLocation="Manual">
   <Window.Resources>
     <SolidColorBrush x:Key="Muted" Color="#A8B4BA"/>
+    <SolidColorBrush x:Key="WidgetDivider" Color="#344043"/>
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="#EEF2F3"/><Setter Property="Background" Value="#293035"/>
       <Setter Property="BorderBrush" Value="#39434A"/><Setter Property="Padding" Value="11,6"/>
@@ -29,10 +30,10 @@
     </Style>
   </Window.Resources>
   <DockPanel x:Name="Shell" Margin="18,12,18,12">
-    <DockPanel DockPanel.Dock="Top" LastChildFill="True" Margin="0,0,0,12">
+    <DockPanel x:Name="Header" DockPanel.Dock="Top" LastChildFill="True" Margin="0,0,0,12">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
         <Button x:Name="Pin" Content="Поверх окон" ToolTip="Закрепить окно поверх остальных (Ctrl+T)"/>
-        <Button x:Name="Compact" Content="Компактно" ToolTip="Переключить размер панели (Ctrl+M)"/>
+        <Button x:Name="Compact" Content="Виджет" ToolTip="Открыть компактный виджет (Ctrl+M)"/>
         <Button x:Name="MenuButton" Content="•••" AutomationProperties.Name="Настройки и выбор экрана" ToolTip="Настройки и выбор экрана"/>
       </StackPanel>
       <StackPanel x:Name="Brand" Orientation="Horizontal" VerticalAlignment="Center">
@@ -80,7 +81,14 @@
           </ItemsControl>
         </ScrollViewer>
       </DockPanel>
-      <UniformGrid x:Name="CompactMetrics" Visibility="Collapsed" Columns="4" Rows="1"/>
+      <Border x:Name="Widget" Visibility="Collapsed" Background="#1B2226" BorderBrush="#3D4B4F" BorderThickness="1">
+        <DockPanel>
+          <Button x:Name="WidgetMenu" DockPanel.Dock="Right" Content="⋮" FontSize="14" Width="22"
+                  Padding="0" Margin="0,3,3,3" Background="Transparent" BorderBrush="Transparent"
+                  AutomationProperties.Name="Меню виджета" ToolTip="Меню виджета"/>
+          <UniformGrid x:Name="CompactMetrics" Columns="4" Rows="1" Margin="2,0,0,0" Background="Transparent"/>
+        </DockPanel>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

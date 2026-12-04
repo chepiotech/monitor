@@ -54,7 +54,9 @@ namespace Chepio.Monitor
             foreach (string key in new[] { "FPS", "CPU", "GPU", "RAM" }) AddCompact(key);
             Get<Button>("Pin").Click += delegate { SetPinned(!settings.Pinned); };
             Get<Button>("Compact").Click += delegate { ToggleCompact(); };
-            Get<Button>("MenuButton").Click += delegate { OpenMenu(); };
+            Get<Button>("MenuButton").Click += delegate { OpenMenu(false); };
+            Get<Button>("WidgetMenu").Click += delegate { OpenMenu(false); };
+            Get<Border>("Widget").MouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { OpenMenu(true); e.Handled = true; };
             Get<Button>("FpsAccess").Click += delegate { Elevate(); };
             Get<Button>("OverviewButton").Click += delegate { SelectView(false); };
             Get<Button>("DevicesButton").Click += delegate { SelectView(true); };
@@ -98,15 +100,19 @@ namespace Chepio.Monitor
 
         private void AddCompact(string key)
         {
-            var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
-            box.Children.Add(new TextBlock { Text = key, FontSize = 11, Foreground = Muted });
-            var value = new TextBlock { Text = "—", FontWeight = FontWeights.SemiBold, FontSize = 22, Foreground = key == "FPS" ? Accent : window.Foreground };
+            var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            box.Children.Add(new TextBlock { Text = key, FontSize = 10, Foreground = Muted });
+            var value = new TextBlock { Text = "—", FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = key == "FPS" ? Accent : window.Foreground };
+            AutomationProperties.SetAutomationId(value, "Widget" + key + "Value");
             box.Children.Add(value);
-            var detail = new TextBlock { Foreground = Muted, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+            var detail = new TextBlock { Foreground = Muted, FontSize = 10 };
+            AutomationProperties.SetAutomationId(detail, "Widget" + key + "Detail");
             box.Children.Add(detail);
             compactDetails[key] = detail;
             compactValues[key] = value;
-            Get<UniformGrid>("CompactMetrics").Children.Add(box);
+            var cell = new Border { Child = box, Padding = new Thickness(6, 0, 0, 0), Margin = new Thickness(0, 1, 0, 1),
+                BorderBrush = (Brush)window.Resources["WidgetDivider"], BorderThickness = new Thickness(key == "FPS" ? 0 : 1, 0, 0, 0) };
+            Get<UniformGrid>("CompactMetrics").Children.Add(cell);
         }
 
         private void OnSource(object sender, EventArgs e)
@@ -148,15 +154,18 @@ namespace Chepio.Monitor
         private void ApplyMode()
         {
             bool small = settings.Compact;
-            window.MinWidth = small ? 370 : 540;
-            window.MinHeight = small ? 153 : 435;
-            window.Width = small ? 425 : settings.Width;
-            window.Height = small ? 171 : settings.Height;
-            Get<DockPanel>("Shell").Margin = small ? new Thickness(10, 7, 10, 5) : new Thickness(18, 12, 18, 12);
-            Get<StackPanel>("Brand").Visibility = small ? Visibility.Collapsed : Visibility.Visible;
-            Get<StackPanel>("Navigation").Visibility = small ? Visibility.Collapsed : Visibility.Visible;
-            Get<UniformGrid>("CompactMetrics").Visibility = small ? Visibility.Visible : Visibility.Collapsed;
-            Get<Button>("Compact").Content = small ? "Развернуть" : "Компактно";
+            window.WindowStyle = small ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+            window.ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanResize;
+            window.MinWidth = small ? 260 : 540;
+            window.MinHeight = small ? 52 : 435;
+            window.Width = small ? 260 : settings.Width;
+            window.Height = small ? 52 : settings.Height;
+            Get<DockPanel>("Shell").Margin = small ? new Thickness(0) : new Thickness(18, 12, 18, 12);
+            var controls = small ? Visibility.Collapsed : Visibility.Visible;
+            Get<DockPanel>("Header").Visibility = controls;
+            Get<StackPanel>("Navigation").Visibility = controls;
+            Get<TextBlock>("Status").Visibility = controls;
+            Get<Border>("Widget").Visibility = small ? Visibility.Visible : Visibility.Collapsed;
             UpdateVisibility();
         }
 
@@ -195,20 +204,23 @@ namespace Chepio.Monitor
             var gpu = current == null ? null : current.Gpu;
             SetMetric("CPU", sys.CpuPercent, Thermal(cpu, cpu == null ? null : cpu.CpuTemp));
             SetMetric("GPU", gpu == null ? null : gpu.GpuLoad, Thermal(gpu, gpu == null ? null : gpu.GpuTemp));
-            string memory = sys.TotalBytes == 0 ? "Нет данных" : String.Format(Russian, "{0:0.0} / {1:0.#} ГиБ",
-                (sys.TotalBytes - sys.AvailableBytes) / 1073741824.0, sys.TotalBytes / 1073741824.0);
+            double usedGiB = (sys.TotalBytes - sys.AvailableBytes) / 1073741824.0;
+            string memory = sys.TotalBytes == 0 ? "Нет данных" : String.Format(Russian, "{0:0.0} / {1:0.#} ГиБ", usedGiB, sys.TotalBytes / 1073741824.0);
             SetMetric("RAM", sys.MemoryPercent, memory);
             compactDetails["CPU"].Text = cpu != null && cpu.CpuTemp.HasValue ? Number(cpu.CpuTemp) + " °C" : "°C —";
             compactDetails["GPU"].Text = gpu != null && gpu.GpuTemp.HasValue ? Number(gpu.GpuTemp) + " °C" : "°C —";
-            compactDetails["RAM"].Text = sys.TotalBytes > 0 ? ((sys.TotalBytes - sys.AvailableBytes) / 1073741824.0).ToString("0.#") + " ГиБ" : "—";
+            compactDetails["RAM"].Text = sys.TotalBytes == 0 ? "—" : usedGiB >= 1024
+                ? (usedGiB / 1024).ToString("0.#", Russian) + " ТиБ"
+                : usedGiB.ToString(usedGiB < 100 ? "0.#" : "0", Russian) + " ГиБ";
             compactDetails["FPS"].Text = "осн. экран";
+            compactDetails["FPS"].ToolTip = compactValues["FPS"].ToolTip = frames.Source;
             Get<TextBlock>("FpsValue").Text = compactValues["FPS"].Text = Number(frames.Rate);
             Get<TextBlock>("FpsSource").Text = frames.Source;
             Get<TextBlock>("FpsSource").ToolTip = frames.Source;
             Get<Button>("FpsAccess").Visibility = frames.State == 2 && !Program.IsElevated() ? Visibility.Visible : Visibility.Collapsed;
             fpsChart.Add(frames.Rate);
             var status = Get<TextBlock>("Status");
-            status.Text = settings.Compact ? frames.Source : current == null
+            status.Text = current == null
                 ? (sampling.HardwareError == null ? "Ожидание свежих данных датчиков…" : "Датчики недоступны · идёт повторная попытка")
                 : String.Format("Обновлено в {0:HH:mm:ss}   ·   Устройств {1}", current.TimeUtc.ToLocalTime(), current.Devices.Count);
             status.ToolTip = sampling.HardwareError ?? (current == null ? null : String.Join("\n", current.Errors));
@@ -261,10 +273,23 @@ namespace Chepio.Monitor
             return item;
         }
 
-        private void OpenMenu()
+        private void OpenMenu(bool atPointer)
         {
             if (sampling == null) return;
-            var menu = new ContextMenu { PlacementTarget = Get<Button>("MenuButton"), Placement = PlacementMode.Bottom };
+            var menu = new ContextMenu { PlacementTarget = Get<Button>(settings.Compact ? "WidgetMenu" : "MenuButton"),
+                Placement = atPointer ? PlacementMode.MousePoint : PlacementMode.Bottom };
+            if (settings.Compact)
+            {
+                var expand = ActionItem("Развернуть панель", ToggleCompact);
+                expand.InputGestureText = "Ctrl+M";
+                AutomationProperties.SetAutomationId(expand, "WidgetExpand");
+                menu.Items.Add(expand);
+                var pin = ActionItem("Поверх окон", delegate { SetPinned(!settings.Pinned); });
+                pin.InputGestureText = "Ctrl+T";
+                pin.IsChecked = settings.Pinned;
+                menu.Items.Add(pin);
+                menu.Items.Add(new Separator());
+            }
             var displays = new MenuItem { Header = "Разместить панель на экране" };
             foreach (var screen in Screen.AllScreens)
             {
@@ -303,6 +328,7 @@ namespace Chepio.Monitor
             menu.Items.Add(new Separator());
             menu.Items.Add(ActionItem("Драйвер температур PawnIO…", delegate { Process.Start("https://pawnio.eu/"); }));
             if (!Program.IsElevated()) menu.Items.Add(ActionItem("Запустить с правами администратора…", Elevate));
+            if (settings.Compact) menu.Items.Add(ActionItem("Закрыть виджет", window.Close));
             menu.IsOpen = true;
         }
 

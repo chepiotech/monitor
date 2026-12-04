@@ -19,3 +19,9 @@ An ordinary account could read GPU temperature and system utilization. With sign
 `scripts/Test-Installer.ps1 -InstallerPath <setup.exe>` requires a clean installation and registry entry. It installs the package, checks Windows registration, launches the installed executable for a real hardware reading, reinstalls to the same location and uninstalls. An unrelated test file must survive removal. The per-user 0.1.0 package and protected 0.2.0 package passed their lifecycle checks on Windows x64 on 2026-12-04.
 
 The 0.2.0 test verified the sign-in task in Windows Task Scheduler, its executable and working directory, its interactive logon trigger and its highest run level. Disabling startup removed the task. Reinstalling preserved that choice. Enabling startup recreated it. Uninstall removed it along with the shortcut and registration.
+
+## Published 0.2.0 on a desktop PC
+
+On 2026-12-04 the downloaded x64 installer matched both its published checksum and the GitHub asset digest. Its SHA-256 was `334dd8afc8bd0e94e004cd9ea1a11c3149a85f2795e4b5f13502c6e450655297`. [GitHub release](https://github.com/chepiotech/monitor/releases/tag/v0.2.0) · [Windows build and installer checks](https://github.com/chepiotech/monitor/actions/runs/47310760736)
+
+Starting the installed logon task from Task Scheduler opened the dashboard from Program Files. The panel was pinned on the upper display and showed 64 FPS from a Direct3D 11 test window on the primary display. Hardware diagnostics from the installed executable also returned CPU and discrete GPU temperatures, two storage devices and two DIMMs. The desktop session stayed open throughout this check. Game-specific compatibility and a full sign-out/sign-in cycle were outside this test.

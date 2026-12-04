@@ -9,7 +9,7 @@ The application has two independent display choices. Windows designates the prim
 | 3. Sensors and inventory | Enumerate devices and sensor units, read hardware off the UI thread | Expose the devices available on the user's particular PC | Inspect a live hardware snapshot and exercise missing sensors |
 | 4. Desktop dashboard | Overview, device details, compact mode, topmost control, independent screen placement and persisted preferences | Keep key readings legible on a second monitor | Launch the application, switch modes and verify restoration and visibility |
 | 5. Windows setup | Build an offline per-user installer with the Chepio identity, dependency notices, corresponding sources and uninstall support | A recipient can install the whole application from one download | Install into a clean location, launch, reinstall and uninstall |
-| 6. Release | User guide, repeatable build, verification results and versioned download with SHA-256 | Deliver an identifiable, testable Windows binary | Check the release asset against the locally verified installer |
+| 6. Release | User guide, repeatable build, verification results and versioned download with SHA-256 | Deliver an identifiable, testable Windows binary | Verify the published digest and exercise the downloaded installer on Windows |
 
 Each stage is a separate change pushed to GitHub after its checks. The release guide records the environment and distinguishes hardware observations from synthetic test cases.
 

@@ -18,7 +18,7 @@ The script runs the Rust tests, builds the native DLL, resolves the managed depe
 
 ## Installation and removal
 
-Open the setup executable and choose **Установить**. The welcome page offers a single install action. The completion page launches the application. Setup uses the Chepio publisher signature, a multi-size application icon and high-resolution welcome artwork based on the File Forge installer layout.
+Open the setup executable and choose **Установить**. The completion page launches the application. The Chepio wordmark, application icon and welcome artwork follow the File Forge installer layout. The application and installer are unsigned. The release includes the installer's SHA-256 checksum. The separate PawnIO driver carries its publisher's digital signature.
 
 With administrator consent the installer uses `%ProgramFiles%\Chepio Monitor` and registers a visible interactive logon task for the installing account. Standard users install under `%LOCALAPPDATA%\Programs\Chepio Monitor` with a current-user Run entry. To migrate a previous per-user installation to Program Files, remove the old copy through Windows Installed apps first. Window settings stay in the local profile.
 

@@ -4,6 +4,8 @@ A Windows x64 desktop monitor for a gaming PC with more than one screen. Keep th
 
 ## Project documentation
 
+- [Using the dashboard and measuring game FPS](docs/user-guide.md)
+- [Hardware measurements and missing readings](docs/sensors.md)
 - [Delivery stages and acceptance criteria](docs/development.md)
 - [Architecture and technology choices](docs/decisions/0001-windows-telemetry.md)
 

@@ -61,7 +61,8 @@ namespace Chepio.Monitor
         internal readonly List<string> Errors = new List<string>();
         internal DateTime TimeUtc;
         internal Device Cpu { get { return Devices.FirstOrDefault(d => d.Kind == "Cpu"); } }
-        internal Device Gpu { get { return Devices.Where(d => d.IsGpu).OrderByDescending(d => d.GpuLoad ?? -1).FirstOrDefault(); } }
+        internal Device Gpu { get { return Devices.Where(d => d.IsGpu).OrderByDescending(d => d.GpuLoad ?? -1)
+            .ThenByDescending(d => d.GpuTemp.HasValue).ThenByDescending(d => d.Preferred("SmallData", "GPU Memory Total") ?? 0).FirstOrDefault(); } }
     }
 
     internal sealed class HardwareReader : IDisposable

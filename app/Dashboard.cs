@@ -1,0 +1,331 @@
+// Core
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Screen = System.Windows.Forms.Screen;
+
+namespace Chepio.Monitor
+{
+    internal sealed class Dashboard
+    {
+        private readonly Settings settings;
+        private Sampling sampling;
+        private readonly Window window;
+        private readonly DispatcherTimer timer = new DispatcherTimer();
+        private readonly Dictionary<string, TextBlock> values = new Dictionary<string, TextBlock>();
+        private readonly Dictionary<string, TextBlock> subtitles = new Dictionary<string, TextBlock>();
+        private readonly Dictionary<string, TextBlock> compactValues = new Dictionary<string, TextBlock>();
+        private readonly Dictionary<string, TextBlock> compactDetails = new Dictionary<string, TextBlock>();
+        private readonly Dictionary<string, Chart> charts = new Dictionary<string, Chart>();
+        private readonly Chart fpsChart;
+        private HardwareSnapshot current;
+        private string deviceSignature;
+        private bool details, updatingPicker;
+        private IntPtr hwnd;
+        private readonly bool remember;
+        private static readonly Brush Accent = ColorBrush("#A1E3C0"), Muted = ColorBrush("#A8B4BA");
+        private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
+
+        internal Dashboard(Settings options, bool saveSettings)
+        {
+            settings = options;
+            remember = saveSettings;
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Dashboard.xaml"))
+                window = (Window)XamlReader.Load(stream);
+            fpsChart = new Chart(Accent, 0);
+            Get<Grid>("FpsGraph").Children.Add(fpsChart);
+            AddCard("CPU", "Процессор", "#93CAED");
+            AddCard("GPU", "Графика", "#B6A4E8");
+            AddCard("RAM", "Память", "#E6BD83");
+            foreach (string key in new[] { "FPS", "CPU", "GPU", "RAM" }) AddCompact(key);
+            Get<Button>("Pin").Click += delegate { SetPinned(!settings.Pinned); };
+            Get<Button>("Compact").Click += delegate { ToggleCompact(); };
+            Get<Button>("MenuButton").Click += delegate { OpenMenu(); };
+            Get<Button>("OverviewButton").Click += delegate { SelectView(false); };
+            Get<Button>("DevicesButton").Click += delegate { SelectView(true); };
+            Get<ComboBox>("DevicePicker").SelectionChanged += delegate { if (!updatingPicker) UpdateRows(); };
+            window.PreviewKeyDown += OnKey;
+            window.SourceInitialized += OnSource;
+            window.ContentRendered += OnShown;
+            window.Closing += OnClosing;
+            window.Closed += delegate { SystemEvents.DisplaySettingsChanged -= OnDisplayChanged; };
+            ApplyMode();
+            SetPinned(settings.Pinned);
+            SelectView(false);
+            timer.Interval = TimeSpan.FromSeconds(1);
+            timer.Tick += delegate { Tick(); };
+        }
+
+        internal Window Window { get { return window; } }
+        private T Get<T>(string name) where T : FrameworkElement { return (T)window.FindName(name); }
+        private static Brush ColorBrush(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
+        private static string Number(double? value) { return value.HasValue && value >= 0 ? value.Value.ToString("0", Russian) : "—"; }
+        private static string Percent(double? value) { return value.HasValue && value >= 0 ? Number(value) + "%" : "—"; }
+
+        private void AddCard(string key, string label, string color)
+        {
+            var grid = new Grid();
+            foreach (var size in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
+                grid.RowDefinitions.Add(new RowDefinition { Height = size });
+            var title = new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeights.SemiBold };
+            var value = new TextBlock { Text = "—", FontSize = 32, FontWeight = FontWeights.SemiBold };
+            var chart = new Chart(ColorBrush(color), 100) { MaxHeight = 45, Margin = new Thickness(0, 0, 0, 3) };
+            var sub = new TextBlock { Text = "Чтение…", Style = (Style)window.Resources["Caption"] };
+            AutomationProperties.SetName(value, key);
+            grid.Children.Add(title);
+            grid.Children.Add(value); Grid.SetRow(value, 1);
+            grid.Children.Add(chart); Grid.SetRow(chart, 2);
+            grid.Children.Add(sub); Grid.SetRow(sub, 3);
+            var card = new Border { Style = (Style)window.Resources["Card"], Margin = new Thickness(4, 0, 4, 0), Child = grid };
+            Get<UniformGrid>("Metrics").Children.Add(card);
+            values[key] = value; subtitles[key] = sub; charts[key] = chart;
+        }
+
+        private void AddCompact(string key)
+        {
+            var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
+            box.Children.Add(new TextBlock { Text = key, FontSize = 11, Foreground = Muted });
+            var value = new TextBlock { Text = "—", FontWeight = FontWeights.SemiBold, FontSize = 22, Foreground = key == "FPS" ? Accent : window.Foreground };
+            box.Children.Add(value);
+            var detail = new TextBlock { Foreground = Muted, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+            box.Children.Add(detail);
+            compactDetails[key] = detail;
+            compactValues[key] = value;
+            Get<UniformGrid>("CompactMetrics").Children.Add(box);
+        }
+
+        private void OnSource(object sender, EventArgs e)
+        {
+            hwnd = new WindowInteropHelper(window).Handle;
+            int enabled = 1;
+            Desktop.DwmSetWindowAttribute(hwnd, 20, ref enabled, 4);
+            var screen = Desktop.InitialScreen(settings.Screen);
+            bool same = screen.DeviceName == settings.Screen;
+            Desktop.Place(hwnd, screen, same ? settings.Left : null, same ? settings.Top : null);
+            SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+        }
+
+        private void OnShown(object sender, EventArgs e)
+        {
+            window.ContentRendered -= OnShown;
+            sampling = new Sampling(settings.Fps);
+            Tick();
+            timer.Start();
+        }
+
+        private void OnDisplayChanged(object sender, EventArgs e)
+        {
+            window.Dispatcher.BeginInvoke(new Action(delegate {
+                if (!window.IsVisible) return;
+                Desktop.Rect r;
+                if (Desktop.GetWindowRect(hwnd, out r)) Desktop.Place(hwnd, Screen.FromHandle(hwnd), r.Left, r.Top);
+            }));
+        }
+
+        private void SetPinned(bool pinned)
+        {
+            settings.Pinned = window.Topmost = pinned;
+            Get<Button>("Pin").BorderBrush = pinned ? Accent : ColorBrush("#39434A");
+            Get<Button>("Pin").Foreground = pinned ? Accent : window.Foreground;
+            AutomationProperties.SetHelpText(Get<Button>("Pin"), pinned ? "Включено" : "Выключено");
+        }
+
+        private void ApplyMode()
+        {
+            bool small = settings.Compact;
+            window.MinWidth = small ? 370 : 540;
+            window.MinHeight = small ? 153 : 435;
+            window.Width = small ? 425 : settings.Width;
+            window.Height = small ? 171 : settings.Height;
+            Get<DockPanel>("Shell").Margin = small ? new Thickness(10, 7, 10, 5) : new Thickness(18, 12, 18, 12);
+            Get<StackPanel>("Brand").Visibility = small ? Visibility.Collapsed : Visibility.Visible;
+            Get<StackPanel>("Navigation").Visibility = small ? Visibility.Collapsed : Visibility.Visible;
+            Get<UniformGrid>("CompactMetrics").Visibility = small ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("Compact").Content = small ? "Развернуть" : "Компактно";
+            UpdateVisibility();
+        }
+
+        private void ToggleCompact()
+        {
+            if (!settings.Compact && window.WindowState == WindowState.Normal) { settings.Width = window.ActualWidth; settings.Height = window.ActualHeight; }
+            if (window.WindowState != WindowState.Normal) window.WindowState = WindowState.Normal;
+            settings.Compact = !settings.Compact;
+            ApplyMode();
+            window.Dispatcher.BeginInvoke(new Action(delegate { OnDisplayChanged(this, EventArgs.Empty); }), DispatcherPriority.Loaded);
+        }
+
+        private void SelectView(bool showDevices)
+        {
+            details = showDevices;
+            Get<Button>("OverviewButton").BorderBrush = !details ? Accent : ColorBrush("#39434A");
+            Get<Button>("DevicesButton").BorderBrush = details ? Accent : ColorBrush("#39434A");
+            UpdateVisibility();
+            if (details) UpdateDevices();
+        }
+
+        private void UpdateVisibility()
+        {
+            Get<Grid>("Overview").Visibility = !settings.Compact && !details ? Visibility.Visible : Visibility.Collapsed;
+            Get<DockPanel>("Details").Visibility = !settings.Compact && details ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Tick()
+        {
+            SystemSample sys;
+            Native.monitor_system(out sys);
+            var frames = sampling.Frames;
+            var snapshot = sampling.Hardware;
+            current = snapshot != null && (DateTime.UtcNow - snapshot.TimeUtc).TotalSeconds < 8 ? snapshot : null;
+            var cpu = current == null ? null : current.Cpu;
+            var gpu = current == null ? null : current.Gpu;
+            SetMetric("CPU", sys.CpuPercent, Thermal(cpu, cpu == null ? null : cpu.CpuTemp));
+            SetMetric("GPU", gpu == null ? null : gpu.GpuLoad, Thermal(gpu, gpu == null ? null : gpu.GpuTemp));
+            string memory = sys.TotalBytes == 0 ? "Нет данных" : String.Format(Russian, "{0:0.0} / {1:0.#} ГиБ",
+                (sys.TotalBytes - sys.AvailableBytes) / 1073741824.0, sys.TotalBytes / 1073741824.0);
+            SetMetric("RAM", sys.MemoryPercent, memory);
+            compactDetails["CPU"].Text = cpu != null && cpu.CpuTemp.HasValue ? Number(cpu.CpuTemp) + " °C" : "°C —";
+            compactDetails["GPU"].Text = gpu != null && gpu.GpuTemp.HasValue ? Number(gpu.GpuTemp) + " °C" : "°C —";
+            compactDetails["RAM"].Text = sys.TotalBytes > 0 ? ((sys.TotalBytes - sys.AvailableBytes) / 1073741824.0).ToString("0.#") + " ГиБ" : "—";
+            compactDetails["FPS"].Text = "осн. экран";
+            Get<TextBlock>("FpsValue").Text = compactValues["FPS"].Text = Number(frames.Rate);
+            Get<TextBlock>("FpsSource").Text = frames.Source;
+            Get<TextBlock>("FpsSource").ToolTip = frames.Source;
+            fpsChart.Add(frames.Rate);
+            var status = Get<TextBlock>("Status");
+            status.Text = settings.Compact ? frames.Source : current == null
+                ? (sampling.HardwareError == null ? "Ожидание свежих данных датчиков…" : "Датчики недоступны · идёт повторная попытка")
+                : String.Format("Обновлено в {0:HH:mm:ss}   ·   Устройств {1}", current.TimeUtc.ToLocalTime(), current.Devices.Count);
+            status.ToolTip = sampling.HardwareError ?? (current == null ? null : String.Join("\n", current.Errors));
+            if (details && !settings.Compact) UpdateDevices();
+        }
+
+        private static string Thermal(Device device, double? temperature)
+        {
+            if (device == null) return "Ожидание датчика";
+            return (temperature.HasValue ? temperature.Value.ToString("0", Russian) + " °C" : "Температура —") + "  ·  " + device.Name;
+        }
+
+        private void SetMetric(string key, double? value, string sub)
+        {
+            compactValues[key].Text = values[key].Text = Percent(value);
+            subtitles[key].Text = sub;
+            subtitles[key].ToolTip = compactValues[key].ToolTip = sub;
+            charts[key].Add(value ?? -1);
+        }
+
+        private void UpdateDevices()
+        {
+            var picker = Get<ComboBox>("DevicePicker");
+            var devices = current == null ? new List<Device>() : current.Devices;
+            string signature = String.Join("\n", devices.Select(d => d.Id + d.Name));
+            if (signature != deviceSignature)
+            {
+                var previous = picker.SelectedItem as Device;
+                updatingPicker = true;
+                picker.ItemsSource = devices;
+                picker.SelectedItem = devices.FirstOrDefault(d => previous != null && d.Id == previous.Id) ?? devices.FirstOrDefault();
+                updatingPicker = false;
+                deviceSignature = signature;
+            }
+            UpdateRows();
+        }
+
+        private void UpdateRows()
+        {
+            var selected = Get<ComboBox>("DevicePicker").SelectedItem as Device;
+            var device = current == null || selected == null ? null : current.Devices.FirstOrDefault(d => d.Id == selected.Id);
+            Get<ItemsControl>("Rows").ItemsSource = device != null && device.Readings.Count > 0 ? device.Readings :
+                new List<Reading> { new Reading { Name = device == null ? "Ожидание устройств…" : "Устройство не передаёт показания", Text = "—" } };
+        }
+
+        private static MenuItem ActionItem(string title, Action run)
+        {
+            var item = new MenuItem { Header = title };
+            item.Click += delegate { run(); };
+            return item;
+        }
+
+        private void OpenMenu()
+        {
+            if (sampling == null) return;
+            var menu = new ContextMenu { PlacementTarget = Get<Button>("MenuButton"), Placement = PlacementMode.Bottom };
+            var displays = new MenuItem { Header = "Разместить панель на экране" };
+            foreach (var screen in Screen.AllScreens)
+            {
+                var s = screen;
+                var item = ActionItem(s.DeviceName.Replace(@"\\.\DISPLAY", "Экран ") + (s.Primary ? " · основной" : "") +
+                    String.Format("   {0} × {1}", s.Bounds.Width, s.Bounds.Height), delegate { Desktop.Place(hwnd, s, null, null); });
+                item.IsChecked = s.DeviceName == Screen.FromHandle(hwnd).DeviceName;
+                displays.Items.Add(item);
+            }
+            menu.Items.Add(displays);
+            var fps = ActionItem("Измерять FPS", delegate { settings.Fps = !settings.Fps; sampling.RefreshCapture(settings.Fps); });
+            fps.IsChecked = settings.Fps; menu.Items.Add(fps);
+            var sources = new MenuItem { Header = "Источник FPS на основном экране", IsEnabled = settings.Fps };
+            var automatic = ActionItem("Автоматически", delegate { sampling.SelectedPid = 0; });
+            automatic.IsChecked = sampling.SelectedPid == 0; sources.Items.Add(automatic);
+            foreach (var candidate in Desktop.Candidates())
+            {
+                var c = candidate;
+                var item = ActionItem(c.Title.Length > 60 ? c.Title.Substring(0, 60) + "…" : c.Title, delegate { sampling.SelectedPid = c.Pid; });
+                item.IsChecked = sampling.SelectedPid == c.Pid; sources.Items.Add(item);
+            }
+            menu.Items.Add(sources);
+            if (settings.Fps && sampling.Frames.State != 1) menu.Items.Add(ActionItem("Повторить захват FPS", delegate { sampling.RefreshCapture(true); }));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(ActionItem("Драйвер температур PawnIO…", delegate { Process.Start("https://pawnio.eu/"); }));
+            if (!Program.IsElevated()) menu.Items.Add(ActionItem("Запустить с правами администратора…", Elevate));
+            menu.IsOpen = true;
+        }
+
+        private void Elevate()
+        {
+            try
+            {
+                var me = Process.GetCurrentProcess();
+                Process.Start(new ProcessStartInfo(me.MainModule.FileName, "--replace " + me.Id) { UseShellExecute = true, Verb = "runas" });
+                window.Close();
+            }
+            catch (Win32Exception ex) { if (ex.NativeErrorCode != 1223) MessageBox.Show(window, ex.Message, "Chepio Monitor"); }
+        }
+
+        private void OnKey(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            if (e.Key == Key.T) SetPinned(!settings.Pinned);
+            else if (e.Key == Key.M) ToggleCompact();
+            else return;
+            e.Handled = true;
+        }
+
+        private void OnClosing(object sender, CancelEventArgs e)
+        {
+            timer.Stop();
+            if (remember)
+            {
+                Desktop.Rect rect;
+                if (window.WindowState == WindowState.Normal && Desktop.GetWindowRect(hwnd, out rect))
+                {
+                    settings.Left = rect.Left; settings.Top = rect.Top; settings.Screen = Screen.FromHandle(hwnd).DeviceName;
+                    if (!settings.Compact) { settings.Width = window.ActualWidth; settings.Height = window.ActualHeight; }
+                }
+                try { settings.Save(); } catch (Exception ex) { Trace.TraceWarning(ex.Message); }
+            }
+            if (sampling != null) sampling.Dispose();
+        }
+    }
+}

@@ -1,4 +1,4 @@
-# Components distributed with Chepio Monitor 0.1.0
+# Components distributed with Chepio Monitor 0.2.0
 
 The application dynamically loads unmodified sensor libraries and runs the unmodified PresentMon console executable. The installed `third-party` directory contains the notices. The installed `sources` directory contains corresponding source archives for the MPL libraries and the embedded PawnIO modules. Users may replace the covered libraries and inspect, modify, rebuild or debug their replacements under the respective licenses.
 

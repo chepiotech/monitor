@@ -16,4 +16,6 @@ An ordinary account could read GPU temperature and system utilization. With sign
 
 ## Installer lifecycle
 
-`scripts/Test-Installer.ps1 -InstallerPath <setup.exe>` uses an empty per-user installation location. It installs the package, checks Windows registration, launches the installed executable for a real hardware reading, reinstalls to the same location and uninstalls. An unrelated test file must survive removal. All of these checks passed on Windows x64 on 2026-12-04.
+`scripts/Test-Installer.ps1 -InstallerPath <setup.exe>` requires a clean installation and registry entry. It installs the package, checks Windows registration, launches the installed executable for a real hardware reading, reinstalls to the same location and uninstalls. An unrelated test file must survive removal. The per-user 0.1.0 package and protected 0.2.0 package passed their lifecycle checks on Windows x64 on 2026-12-04.
+
+The 0.2.0 test verified the sign-in task in Windows Task Scheduler, its executable and working directory, its interactive logon trigger and its highest run level. Disabling startup removed the task. Reinstalling preserved that choice. Enabling startup recreated it. Uninstall removed it along with the shortcut and registration.

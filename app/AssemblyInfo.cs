@@ -4,5 +4,5 @@ using System.Reflection;
 [assembly: AssemblyProduct("Chepio Monitor")]
 [assembly: AssemblyDescription("Windows hardware and game frame monitor")]
 [assembly: AssemblyCompany("Chepio.tech")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]

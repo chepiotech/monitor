@@ -12,3 +12,5 @@ The application has two independent display choices. Windows designates the prim
 | 6. Release | User guide, repeatable build, verification results and versioned download with SHA-256 | Deliver an identifiable, testable Windows binary | Check the release asset against the locally verified installer |
 
 Each stage is a separate change pushed to GitHub after its checks. The release guide records the environment and distinguishes hardware observations from synthetic test cases.
+
+Version 0.2 adds automatic startup. Its design and the three follow-up milestones are recorded in [Start the panel when the user signs in](decisions/0002-start-at-sign-in.md).

@@ -22,7 +22,7 @@ $groups = [ordered]@{
     'third-party' = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'third-party') -File | Sort-Object Name | Select-Object -ExpandProperty FullName)
     'sources' = @(foreach ($a in $archives) { Get-VerifiedFile $a[0] $a[1] $a[2] })
     'docs' = @('user-guide.md','sensors.md','build.md','verification.md','development.md','release-notes.md') | ForEach-Object { (Get-Item -LiteralPath (Join-Path $repoRoot ('docs\' + $_))).FullName }
-    'docs\decisions' = @((Join-Path $repoRoot 'docs\decisions\0001-windows-telemetry.md'))
+    'docs\decisions' = @('0001-windows-telemetry.md','0002-start-at-sign-in.md') | ForEach-Object { Join-Path $repoRoot ('docs\decisions\' + $_) }
 }
 $install = New-Object 'System.Collections.Generic.List[string]'
 $uninstall = New-Object 'System.Collections.Generic.List[string]'
@@ -42,7 +42,8 @@ foreach ($key in $groups.Keys | Where-Object { $_ } | Sort-Object Length -Descen
 }
 $include = Join-Path $repoRoot '.build\payload.nsh'
 @($install) + @('!macroend') + @($uninstall) + @('!macroend') | Set-Content -Encoding UTF8 -LiteralPath $include
-$output = Join-Path $dist 'ChepioMonitor-0.1.0-windows-x64-setup.exe'
+$version = (Get-Item -LiteralPath (Join-Path $stage 'ChepioMonitor.exe')).VersionInfo.FileVersion -replace '\.0$',''
+$output = Join-Path $dist ("ChepioMonitor-$version-windows-x64-setup.exe")
 & (Join-Path $cache 'nsis-3.11\makensis.exe') /V2 /INPUTCHARSET UTF8 ("/DART=" + $art) ("/DMANIFEST=" + $include) ("/DOUTPUT=" + $output) (Join-Path $repoRoot 'installer\Monitor.nsi')
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath $output)) { throw 'NSIS packaging failed' }
 ((Get-FileHash $output).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($output)) | Set-Content -Encoding ASCII -LiteralPath ($output + '.sha256')

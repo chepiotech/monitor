@@ -34,7 +34,8 @@ jobs:
             gh release create $tag --verify-tag --draft --title "Chepio Monitor $tag" --notes-file docs/release-notes.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           } elseif ($draft -ne 'true') { throw 'This tag already has a published release' }
-          $files = @(Get-ChildItem -LiteralPath dist -File | Select-Object -ExpandProperty FullName)
+          $setup = Join-Path dist ("ChepioMonitor-" + $tag.Substring(1) + "-windows-x64-setup.exe")
+          $files = @($setup, ($setup + '.sha256'))
           gh release upload $tag @files --clobber
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh release edit $tag --draft=false --latest

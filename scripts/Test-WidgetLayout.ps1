@@ -62,6 +62,7 @@ for ($i=0; $i -lt 24; $i++) {
     $reading.Name = 'Probe ' + $i; $reading.Text = '40 °C'
     $reading.GetType().GetField('Kind',$members).SetValue($reading,'Temperature')
     $reading.GetType().GetField('Id',$members).SetValue($reading,'test/board/temperature/'+$i)
+    if ($i -lt 3) { $reading.GetType().GetField('Value',$members).SetValue($reading,[double]@(69,70,85)[$i]) }
     $device.Readings.Add($reading)
 }
 $snapshot.GetType().GetField('Devices',$members).GetValue($snapshot).Add($device)
@@ -72,3 +73,21 @@ if ($window.FindName('SensorRows').Children.Count -ne 24 -or $dashboardType.GetF
 $picker.FindName('Search').Text = 'Probe 23'
 if ($picker.FindName('Channels').Children.Count -ne 2) { throw 'Search did not isolate one sensor under its device header' }
 Write-Output 'PASS: editor, sensor search, individual choices, bounded layout and empty-widget recovery'
+
+$colors = @('#FF85E1A4','#FFFFB35D','#FFFF7D7C','#FF9DABB2')
+foreach ($row in $window.FindName('SensorRows').Children) {
+    $value = $row.Children[0]
+    $id = [Windows.Automation.AutomationProperties]::GetAutomationId($value)
+    $index = [int]$id.Substring($id.LastIndexOf('/') + 1)
+    if ($value.Foreground.Color.ToString() -ne $colors[[Math]::Min(3,$index)]) { throw ("Wrong displayed color for " + $id) }
+}
+$thresholdType = $assembly.GetType('Chepio.Monitor.ThresholdEditor',$true)
+$limits = $thresholdType.GetConstructors($members)[0].Invoke(@($options,$catalog,[Action]{}))
+$dialog = $thresholdType.GetField('window',$members).GetValue($limits)
+$dialog.FindName('Warning').Text = '55'; $dialog.FindName('Critical').Text = '25'
+$limits.GetType().GetMethod('Apply',$members).Invoke($limits,@())
+if ($dialog.FindName('Result').Text -ne 'Пороги сохранены.') { throw 'FPS threshold editor failed' }
+$dialog.FindName('Critical').Text = '60'
+$limits.GetType().GetMethod('Apply',$members).Invoke($limits,@())
+if ($dialog.FindName('Result').Text -eq 'Пороги сохранены.') { throw 'Reversed FPS thresholds accepted' }
+Write-Output 'PASS: displayed green, orange, red and gray plus threshold editor validation'

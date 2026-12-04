@@ -1,6 +1,7 @@
 // Core
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 
@@ -14,6 +15,12 @@ namespace Chepio.Monitor
         private readonly Dictionary<string, WidgetSensor> remembered = new Dictionary<string, WidgetSensor>(StringComparer.Ordinal);
         internal IEnumerable<WidgetSensor> Remembered { get { return remembered.Values; } }
         internal bool HasTemperatureExceptions { get { return overrides.Keys.Any(WidgetSensor.IsTemperatureKey); } }
+        internal readonly Dictionary<string, ThresholdRule> Rules = new Dictionary<string, ThresholdRule>(StringComparer.Ordinal);
+        internal ThresholdRule Rule(string key, ThresholdRule automatic)
+        {
+            ThresholdRule custom;
+            return Rules.TryGetValue(key, out custom) ? custom : automatic;
+        }
 
         internal WidgetSelection() { AllTemperatures = true; }
         private bool Default(string key) { return Array.IndexOf(Summary, key) >= 0 || (AllTemperatures && WidgetSensor.IsTemperatureKey(key)); }
@@ -44,6 +51,15 @@ namespace Chepio.Monitor
             if (node == null) return;
             bool enabled;
             if (Boolean.TryParse((string)node.Attribute("temperatures"), out enabled)) AllTemperatures = enabled;
+            foreach (var item in node.Elements("threshold"))
+            {
+                string key = (string)item.Attribute("id");
+                double warning, critical; bool lower;
+                if (!String.IsNullOrEmpty(key) && Double.TryParse((string)item.Attribute("warning"), NumberStyles.Float, CultureInfo.InvariantCulture, out warning) &&
+                    Double.TryParse((string)item.Attribute("critical"), NumberStyles.Float, CultureInfo.InvariantCulture, out critical) &&
+                    Boolean.TryParse((string)item.Attribute("lower"), out lower) && ThresholdRule.Valid(warning,critical,lower))
+                    Rules[key] = new ThresholdRule(warning,critical,lower,"Ваши пороги");
+            }
             foreach (var item in node.Elements("item"))
             {
                 string key = (string)item.Attribute("id");
@@ -58,6 +74,9 @@ namespace Chepio.Monitor
         internal XElement Write()
         {
             var root = new XElement("widget", new XAttribute("temperatures", AllTemperatures));
+            foreach (var entry in Rules.OrderBy(p => p.Key, StringComparer.Ordinal))
+                root.Add(new XElement("threshold", new XAttribute("id", entry.Key), new XAttribute("warning", entry.Value.Warning),
+                    new XAttribute("critical", entry.Value.Critical), new XAttribute("lower", entry.Value.Lower)));
             foreach (var entry in overrides.OrderBy(p => p.Key, StringComparer.Ordinal))
             {
                 var item = new XElement("item", new XAttribute("id", entry.Key), new XAttribute("show", entry.Value));

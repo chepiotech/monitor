@@ -25,22 +25,27 @@ namespace Chepio.Monitor
         public List<Reading> Readings { get; private set; }
         internal Device() { Readings = new List<Reading>(); }
         internal bool IsGpu { get { return Kind.StartsWith("Gpu", StringComparison.Ordinal); } }
-        internal double? Preferred(string kind, params string[] names)
+        private Reading PreferredReading(string kind, params string[] names)
         {
             foreach (string name in names)
             {
                 var match = Readings.FirstOrDefault(r => r.Kind == kind && r.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && r.Value.HasValue);
-                if (match != null) return match.Value;
+                if (match != null) return match;
             }
             return null;
         }
-        internal double? CpuTemp
+        internal double? Preferred(string kind, params string[] names)
+        {
+            var reading = PreferredReading(kind, names);
+            return reading == null ? null : reading.Value;
+        }
+        internal Reading CpuThermometer
         {
             get
             {
-                return Preferred("Temperature", "CPU Package", "Core (Tctl/Tdie)", "Core (Tdie)", "CPU CCD1 (Tdie)", "Core Max")
-                    ?? Readings.Where(r => r.Kind == "Temperature" && r.Name.IndexOf("Distance", StringComparison.OrdinalIgnoreCase) < 0)
-                               .Select(r => r.Value).Max();
+                return PreferredReading("Temperature", "CPU Package", "Core (Tctl/Tdie)", "Core (Tdie)", "CPU CCD1 (Tdie)", "Core Max")
+                    ?? Readings.Where(r => r.Kind == "Temperature" && r.Value.HasValue && WidgetSensors.CurrentTemperature(r.Name))
+                               .OrderByDescending(r => r.Value).FirstOrDefault();
             }
         }
         internal double? GpuLoad
@@ -51,7 +56,9 @@ namespace Chepio.Monitor
                     ?? Readings.Where(r => r.Kind == "Load" && r.Name.StartsWith("D3D ", StringComparison.OrdinalIgnoreCase)).Select(r => r.Value).Max();
             }
         }
-        internal double? GpuTemp { get { return Preferred("Temperature", "GPU Core", "GPU Temperature", "GPU Hot Spot"); } }
+        internal Reading GpuThermometer { get { return PreferredReading("Temperature", "GPU Core", "GPU Temperature", "GPU Hot Spot"); } }
+        internal double? CpuTemp { get { var r = CpuThermometer; return r == null ? null : r.Value; } }
+        internal double? GpuTemp { get { var r = GpuThermometer; return r == null ? null : r.Value; } }
         public override string ToString() { return Name; }
     }
 
@@ -202,6 +209,11 @@ namespace Chepio.Monitor
             device.Readings.Add(new Reading { Id = id, Name = name, Kind = kind, Value = value, Text = Format(kind, value) });
         }
 
+        internal static string Unit(string kind)
+        {
+            string unit;
+            return kind == "Throughput" ? "Б/с" : Units.TryGetValue(kind, out unit) ? unit : "";
+        }
         private static string Format(string kind, double? value)
         {
             if (!value.HasValue) return "—";

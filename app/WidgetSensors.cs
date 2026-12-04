@@ -10,6 +10,8 @@ namespace Chepio.Monitor
     {
         internal string Key, Group, Device, ShortDevice, Name, Kind;
         internal string Text = "—";
+        internal double? Number;
+        internal ThresholdRule Automatic;
         internal int Generation = -1;
         internal static bool IsTemperatureKey(string key) { return key.StartsWith("t:", StringComparison.Ordinal); }
         internal bool Temperature { get { return IsTemperatureKey(Key); } }
@@ -48,6 +50,12 @@ namespace Chepio.Monitor
         internal IEnumerable<WidgetSensor> Ordered { get { return channels.Values.OrderBy(s => s.Group, StringComparer.Ordinal)
             .ThenByDescending(s => s.Temperature).ThenBy(s => s.Key, StringComparer.Ordinal); } }
         internal string Value(WidgetSensor sensor) { return sensor.Generation == generation ? sensor.Text : "—"; }
+        internal double? Number(WidgetSensor sensor) { return sensor.Generation == generation ? sensor.Number : null; }
+        internal WidgetSensor Thermometer(Reading reading)
+        {
+            WidgetSensor sensor;
+            return reading != null && channels.TryGetValue("t:" + reading.Id, out sensor) ? sensor : null;
+        }
 
         private static readonly string[] TemperatureSettings = { "limit", "threshold", "resolution", "distance", "warning", "critical", "offset", "target", "tjmax", "tjunction max", "trip point" };
         internal static bool CurrentTemperature(string name)
@@ -97,6 +105,8 @@ namespace Chepio.Monitor
                             Revision++;
                         }
                         sensor.Generation = generation;
+                        sensor.Number = r.Value;
+                        sensor.Automatic = ThresholdRule.ForSensor(device, r);
                         sensor.Text = temperature && r.Value.HasValue ? r.Value.Value.ToString("0", CultureInfo.CurrentCulture) + " °C" : r.Text;
                     }
                 }

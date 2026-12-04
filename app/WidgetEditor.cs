@@ -38,6 +38,7 @@ namespace Chepio.Monitor
             Get<CheckBox>("OtherSensors").Click += delegate { ShowRows(true); };
             Get<TextBox>("Search").TextChanged += delegate { ShowRows(true); };
             Get<Button>("Done").Click += delegate { Window.Close(); };
+            Get<Button>("Thresholds").Click += delegate { new ThresholdEditor(options, sensors, changed).Show(Window); };
             Refresh();
         }
         private T Get<T>(string id) where T : FrameworkElement { return (T)Window.FindName(id); }
@@ -58,7 +59,12 @@ namespace Chepio.Monitor
         internal void Refresh()
         {
             if (revision != sensors.Revision || hasSample != sensors.HasSample) ShowRows(false);
-            foreach (var entry in values) entry.Value.Text = sensors.Value(entry.Key);
+            foreach (var entry in values)
+            {
+                var sensor = entry.Key;
+                entry.Value.Text = sensors.Value(sensor);
+                ReadingColor.Apply(entry.Value, sensors.Number(sensor), options.Rule(sensor.Key, sensor.Automatic), sensor.Description);
+            }
         }
         private void ShowRows(bool scrollToTop)
         {

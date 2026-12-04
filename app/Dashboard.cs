@@ -164,6 +164,7 @@ namespace Chepio.Monitor
                 rows.Children.Add(row); sensorValues.Add(sensor, value);
             }
             int count = sensorValues.Count;
+            RefreshSensorRows();
             rows.Columns = count > 1 ? 2 : 1;
             int rowCount = (count + rows.Columns - 1) / rows.Columns;
             Get<ScrollViewer>("SensorScroll").Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -291,7 +292,7 @@ namespace Chepio.Monitor
             current = snapshot != null && (DateTime.UtcNow - snapshot.TimeUtc).TotalSeconds < 8 ? snapshot : null;
             sensors.Update(current);
             if (sensorRevision != sensors.Revision) { sensorRevision = sensors.Revision; RebuildWidget(); }
-            foreach (var row in sensorValues) row.Value.Text = sensors.Value(row.Key);
+            else RefreshSensorRows();
             if (editor != null) editor.Refresh();
             var cpu = current == null ? null : current.Cpu;
             var gpu = current == null ? null : current.Gpu;
@@ -302,10 +303,17 @@ namespace Chepio.Monitor
             SetMetric("RAM", sys.MemoryPercent, memory);
             compactDetails["CPU"].Text = cpu != null && cpu.CpuTemp.HasValue ? Number(cpu.CpuTemp) + " °C" : "°C —";
             compactDetails["GPU"].Text = gpu != null && gpu.GpuTemp.HasValue ? Number(gpu.GpuTemp) + " °C" : "°C —";
+            ColorTemperature("CPU", cpu == null ? null : cpu.CpuThermometer);
+            ColorTemperature("GPU", gpu == null ? null : gpu.GpuThermometer);
             compactDetails["RAM"].Text = sys.TotalBytes == 0 ? "—" : usedGiB >= 1024
                 ? (usedGiB / 1024).ToString("0.#", Russian) + " ТиБ"
                 : usedGiB.ToString(usedGiB < 100 ? "0.#" : "0", Russian) + " ГиБ";
-            compactDetails["FPS"].ToolTip = compactValues["FPS"].ToolTip = frames.Source;
+            compactDetails["FPS"].ToolTip = frames.Source;
+            ReadingColor.Apply(compactDetails["RAM"], sys.TotalBytes > 0 ? (double?)sys.MemoryPercent : null, settings.Widget.Rule("RAM", ThresholdRule.Summary("RAM")), memory);
+            var fpsRule = settings.Widget.Rule("FPS", ThresholdRule.Summary("FPS"));
+            double? rate = frames.Rate < 0 ? (double?)null : frames.Rate;
+            ReadingColor.Apply(compactValues["FPS"], rate, fpsRule, frames.Source);
+            ReadingColor.Apply(Get<TextBlock>("FpsValue"), rate, fpsRule, frames.Source);
             Get<TextBlock>("FpsValue").Text = compactValues["FPS"].Text = Number(frames.Rate);
             Get<TextBlock>("FpsSource").Text = frames.Source;
             Get<TextBlock>("FpsSource").ToolTip = frames.Source;
@@ -329,8 +337,29 @@ namespace Chepio.Monitor
         {
             compactValues[key].Text = values[key].Text = Percent(value);
             subtitles[key].Text = sub;
-            subtitles[key].ToolTip = compactValues[key].ToolTip = sub;
+            subtitles[key].ToolTip = sub;
+            var rule = settings.Widget.Rule(key, ThresholdRule.Summary(key));
+            double? sample = value >= 0 ? value : null;
+            ReadingColor.Apply(compactValues[key], sample, rule, sub);
+            ReadingColor.Apply(values[key], sample, rule, sub);
             charts[key].Add(value ?? -1);
+        }
+
+        private void ColorTemperature(string key, Reading reading)
+        {
+            var sensor = sensors.Thermometer(reading);
+            ReadingColor.Apply(compactDetails[key], reading == null ? null : reading.Value, sensor == null ? null : settings.Widget.Rule(sensor.Key, sensor.Automatic),
+                sensor == null ? null : sensor.Description);
+        }
+
+        private void RefreshSensorRows()
+        {
+            foreach (var row in sensorValues)
+            {
+                var s = row.Key;
+                row.Value.Text = sensors.Value(s);
+                ReadingColor.Apply(row.Value, sensors.Number(s), settings.Widget.Rule(s.Key, s.Automatic), s.Description);
+            }
         }
 
         private void UpdateDevices()

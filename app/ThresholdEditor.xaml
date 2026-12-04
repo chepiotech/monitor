@@ -1,0 +1,23 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Пороги цветов" Width="425" MinWidth="350" SizeToContent="Height" ResizeMode="CanResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#171D20" Foreground="#F1F4F4" FontFamily="Segoe UI" FontSize="13">
+  <StackPanel Margin="16,12">
+    <TextBlock Text="Показатель"/>
+    <ComboBox x:Name="Metric" AutomationProperties.Name="Показатель" Margin="0,4,0,8" Padding="4,3" MaxDropDownHeight="280"/>
+    <TextBlock x:Name="Source" TextWrapping="Wrap" Foreground="#B6C5CB" Margin="0,0,0,10"/>
+    <ComboBox x:Name="Direction" AutomationProperties.Name="Направление порогов" Padding="4,3">
+      <ComboBoxItem Content="Предупреждать при повышении"/><ComboBoxItem Content="Предупреждать при снижении"/>
+    </ComboBox>
+    <UniformGrid Columns="2" Margin="0,12,0,4">
+      <StackPanel Margin="0,0,5,0"><TextBlock x:Name="WarningLabel" Foreground="#FFB35D"/><TextBox x:Name="Warning" AutomationProperties.Name="Оранжевый порог" Padding="4,3" Margin="0,4,0,0"/></StackPanel>
+      <StackPanel Margin="5,0,0,0"><TextBlock x:Name="CriticalLabel" Foreground="#FF7D7C"/><TextBox x:Name="Critical" AutomationProperties.Name="Красный порог" Padding="4,3" Margin="0,4,0,0"/></StackPanel>
+    </UniformGrid>
+    <TextBlock x:Name="Normal" Foreground="#85E1A4" Margin="0,4" TextWrapping="Wrap"/>
+    <TextBlock x:Name="Result" TextWrapping="Wrap" Margin="0,2,0,6" Foreground="#E7CDAA"/>
+    <DockPanel LastChildFill="False">
+      <Button x:Name="Reset" Content="По умолчанию" Padding="7,4"/>
+      <Button x:Name="Close" DockPanel.Dock="Right" Content="Закрыть" IsCancel="True" Padding="9,4"/>
+      <Button x:Name="Apply" DockPanel.Dock="Right" Content="Применить" IsDefault="True" Padding="9,4" Margin="0,0,5,0"/>
+    </DockPanel>
+  </StackPanel>
+</Window>

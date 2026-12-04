@@ -8,9 +8,19 @@ On the first launch, the dashboard chooses the screen whose work area begins hig
 
 ## Use the small desktop widget
 
-Choose **Виджет** or press **Ctrl+M**. The borderless strip measures 260 × 52 logical pixels and follows Windows display scaling. It shows primary-display FPS, CPU and GPU load with temperatures, and RAM usage with the amount in use. The main readings use 14-unit type, and the labels use 10-unit type. Hover over the FPS reading to see its source.
+Choose **Виджет** or press **Ctrl+M**. Its summary shows primary-display FPS, CPU and GPU load with temperatures, and RAM usage. Hover over the FPS reading to see its source. With only these four readings selected, the strip measures 260 × 52 logical pixels. Additional sensors appear underneath in two narrow columns. Scroll the list when there are more than ten rows.
 
 Drag any reading to move the widget. Double-click a reading, press **Ctrl+M** or choose **⋮ → Развернуть панель** to return to the dashboard at its previous size. Open the menu with a right-click or **Shift+F10** for pinning, display, FPS and automatic startup controls. **Ctrl+T** also toggles pinning. Changing the mode, moving the widget and toggling pinning save those choices for the next sign-in.
+
+## Choose components and colors
+
+Open **⋮ → Настроить виджет…**. Check or uncheck FPS, CPU, GPU and RAM independently. The sensor list groups channels by device. Search by device model or reading name. **Все температуры** selects all live temperature channels, including newly discovered ones. Individual checkboxes change that selection. **Другие датчики** also lists fan speeds, clocks, loads and other numeric readings exposed by the hardware. Changes apply immediately. An empty widget keeps a **Выбрать показатели** button.
+
+Open **Пороги цветов…**, choose a reading, enter its orange and red boundaries and press **Применить**. Set the direction to rising for temperatures or falling for low FPS. Green is within range. Orange starts at the warning boundary, and red starts at the critical boundary. The tooltip also gives the status in words. **По умолчанию** restores the automatic rule for that reading. A missing measurement shows a gray dash. [Default limits and units](sensors.md#widget-color-thresholds)
+
+## Manage the widget from the notification area
+
+Right-click the **Chepio Monitor** icon near the Windows clock. Choose **Скрыть в трей** to hide the window while monitoring continues. **Показать окно** or a double-click restores it. **Настроить виджет…** works while the panel is hidden. **Выход** closes the application and removes the icon. Windows may place the icon inside the notification area's overflow menu.
 
 ## Read game FPS
 

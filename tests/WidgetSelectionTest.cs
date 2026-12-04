@@ -45,6 +45,22 @@ namespace Chepio.Monitor
             restored.SetTemperatures(false); Check(!restored.Shows(temperatures[1].Key) && restored.Shows(extra.Key), "Bulk selection changed extra sensors");
             restored.SetTemperatures(true); Check(restored.Shows(temperatures[0].Key) && !restored.Shows("FPS"), "Restoring temperatures changed summary");
             Console.WriteLine("PASS: temperature classification, stable IDs, XML migration, selection and reconnect");
+            var sample = Sample(true);
+            var disk = sample.Devices[0];
+            disk.Readings.Add(new Reading { Id = "disk/0/temp/critical", Name = "Critical Temperature", Kind = "Temperature", Value = 87, Text = "87 °C" });
+            var rule = ThresholdRule.ForSensor(disk, disk.Readings[0]);
+            Check(rule.Warning == 82 && rule.Critical == 87, "Device thresholds lost");
+            Check(ThresholdRule.Classify(81.99,rule) == ReadingState.Normal && ThresholdRule.Classify(82,rule) == ReadingState.Warning &&
+                ThresholdRule.Classify(86.99,rule) == ReadingState.Warning && ThresholdRule.Classify(87,rule) == ReadingState.Critical, "High boundary colors incorrect");
+            var fps = ThresholdRule.Summary("FPS");
+            Check(ThresholdRule.Classify(51,fps) == ReadingState.Normal && ThresholdRule.Classify(50,fps) == ReadingState.Warning &&
+                ThresholdRule.Classify(30,fps) == ReadingState.Critical && ThresholdRule.Classify(null,fps) == ReadingState.Missing, "Low boundary or missing color incorrect");
+            Check(ThresholdRule.Classify(0,null) == ReadingState.Unrated && !ThresholdRule.Valid(80,80,false) &&
+                !ThresholdRule.Valid(Double.NaN,90,false), "Invalid threshold accepted");
+            selection.Rules[temperatures[0].Key] = new ThresholdRule(45,55,false,"test");
+            var persisted = new WidgetSelection(); persisted.Read(selection.Write());
+            Check(persisted.Rule(temperatures[0].Key,rule).Critical == 55 && persisted.Rule(temperatures[1].Key,rule).Critical == 87, "Override did not survive or leaked across devices");
+            Console.WriteLine("PASS: hardware limits, green/orange/red boundaries, low FPS, missing values and rule persistence");
         }
     }
 }

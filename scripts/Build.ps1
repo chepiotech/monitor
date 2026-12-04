@@ -28,6 +28,7 @@ $arguments = @('/nologo','/utf8output','/codepage:65001','/target:winexe','/plat
     '/r:System.Core.dll','/r:System.Xml.Linq.dll','/r:System.Management.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
     '/r:System.Xaml.dll','/r:Microsoft.CSharp.dll',('/r:' + $stage + '\LibreHardwareMonitorLib.dll'),
     ('/resource:' + $source + '\Dashboard.xaml,Dashboard.xaml'),('/resource:' + $source + '\WidgetEditor.xaml,WidgetEditor.xaml'),('/win32manifest:' + $source + '\Monitor.manifest'),
+    ('/resource:' + $source + '\ThresholdEditor.xaml,ThresholdEditor.xaml'),
     ('/out:' + $stage + '\ChepioMonitor.exe'))
 foreach ($lib in @('WindowsBase','PresentationCore','PresentationFramework')) {
     $arguments += '/r:' + (Join-Path $framework ("WPF\$lib.dll"))

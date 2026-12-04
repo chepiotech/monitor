@@ -20,7 +20,7 @@ using Screen = System.Windows.Forms.Screen;
 
 namespace Chepio.Monitor
 {
-    internal sealed class Dashboard
+    internal sealed partial class Dashboard
     {
         private readonly Settings settings;
         private readonly WidgetSensors sensors;
@@ -182,7 +182,8 @@ namespace Chepio.Monitor
         {
             if (editor != null) { editor.Window.Activate(); return; }
             editor = new WidgetEditor(settings.Widget, sensors, delegate { RebuildWidget(); SaveState(); });
-            editor.Window.Owner = window;
+            if (window.WindowState != WindowState.Minimized) editor.Window.Owner = window;
+            else { editor.Window.ShowInTaskbar = true; editor.Window.WindowStartupLocation = WindowStartupLocation.CenterScreen; }
             editor.Window.Closed += delegate { editor = null; };
             editor.Window.Show();
         }
@@ -190,6 +191,7 @@ namespace Chepio.Monitor
         private void OnShown(object sender, EventArgs e)
         {
             window.ContentRendered -= OnShown;
+            CreateTray();
             sampling = new Sampling(settings.Fps);
             Tick();
             timer.Start();
@@ -420,7 +422,9 @@ namespace Chepio.Monitor
             menu.Items.Add(new Separator());
             menu.Items.Add(ActionItem("Драйвер температур PawnIO…", delegate { Process.Start("https://pawnio.eu/"); }));
             if (!Program.IsElevated()) menu.Items.Add(ActionItem("Запустить с правами администратора…", Elevate));
-            if (settings.Compact) menu.Items.Add(ActionItem("Закрыть виджет", window.Close));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(ActionItem("Скрыть в трей", HideToTray));
+            menu.Items.Add(ActionItem("Выйти из программы", window.Close));
             menu.IsOpen = true;
         }
 
@@ -463,6 +467,7 @@ namespace Chepio.Monitor
         private void OnClosing(object sender, CancelEventArgs e)
         {
             timer.Stop();
+            DisposeTray();
             SaveState();
             if (sampling != null) sampling.Dispose();
         }

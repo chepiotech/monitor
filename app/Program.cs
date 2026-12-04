@@ -51,7 +51,7 @@ namespace Chepio.Monitor
                 }
                 try
                 {
-                    var app = new Application();
+                    var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
                     var dashboard = new Dashboard(Settings.Load(), true);
                     return app.Run(dashboard.Window);
                 }

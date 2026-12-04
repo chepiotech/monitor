@@ -43,6 +43,7 @@ namespace Chepio.Monitor
         private HardwareSnapshot previous;
         private int generation;
         internal int Revision { get; private set; }
+        internal bool HasSample { get { return previous != null; } }
         internal WidgetSensors(WidgetSelection options) { foreach (var sensor in options.Remembered) channels[sensor.Key] = sensor; }
         internal IEnumerable<WidgetSensor> Ordered { get { return channels.Values.OrderBy(s => s.Group, StringComparer.Ordinal)
             .ThenByDescending(s => s.Temperature).ThenBy(s => s.Key, StringComparer.Ordinal); } }

@@ -27,7 +27,7 @@ $source = Join-Path $repoRoot 'app'
 $arguments = @('/nologo','/utf8output','/codepage:65001','/target:winexe','/platform:x64','/optimize+',
     '/r:System.Core.dll','/r:System.Xml.Linq.dll','/r:System.Management.dll','/r:System.Windows.Forms.dll',
     '/r:System.Xaml.dll','/r:Microsoft.CSharp.dll',('/r:' + $stage + '\LibreHardwareMonitorLib.dll'),
-    ('/resource:' + $source + '\Dashboard.xaml,Dashboard.xaml'),('/win32manifest:' + $source + '\Monitor.manifest'),
+    ('/resource:' + $source + '\Dashboard.xaml,Dashboard.xaml'),('/resource:' + $source + '\WidgetEditor.xaml,WidgetEditor.xaml'),('/win32manifest:' + $source + '\Monitor.manifest'),
     ('/out:' + $stage + '\ChepioMonitor.exe'))
 foreach ($lib in @('WindowsBase','PresentationCore','PresentationFramework')) {
     $arguments += '/r:' + (Join-Path $framework ("WPF\$lib.dll"))

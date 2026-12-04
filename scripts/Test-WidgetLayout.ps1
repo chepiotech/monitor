@@ -40,3 +40,35 @@ foreach ($cell in $cells) {
     if ($usedHeight -gt $availableHeight + 0.5) { throw ("Widget rows need {0} of {1} available units" -f $usedHeight,$availableHeight) }
 }
 Write-Output 'PASS: four widget columns, long readings, smaller type and borderless 260 x 52 layout'
+
+$options = $settingsType.GetField('Widget', $members).GetValue($settings)
+$set = $options.GetType().GetMethod('Set', $members)
+$catalog = $dashboardType.GetField('sensors', $members).GetValue($dashboard)
+$editorType = $assembly.GetType('Chepio.Monitor.WidgetEditor', $true)
+$editor = $editorType.GetConstructors($members)[0].Invoke(@($options,$catalog,[Action]{}))
+$picker = $editorType.GetField('Window',$members).GetValue($editor)
+if ($picker.FindName('Summary').Children.Count -ne 4 -or !$picker.FindName('AllTemperatures').IsChecked) { throw 'Editor defaults do not match widget' }
+foreach ($key in @('FPS','CPU','GPU','RAM')) { $set.Invoke($options,@($key,$false,$null)) }
+$rebuild = $dashboardType.GetMethod('RebuildWidget',$members)
+$rebuild.Invoke($dashboard,@())
+if ($window.FindName('ChooseReadings').Visibility -ne 'Visible') { throw 'Empty widget cannot reopen settings' }
+$snapshot = [Activator]::CreateInstance($assembly.GetType('Chepio.Monitor.HardwareSnapshot'),$true)
+$device = [Activator]::CreateInstance($assembly.GetType('Chepio.Monitor.Device'),$true)
+$device.Name = 'Test board'
+$device.GetType().GetField('Kind',$members).SetValue($device,'SuperIO')
+$device.GetType().GetField('Id',$members).SetValue($device,'test/board')
+for ($i=0; $i -lt 24; $i++) {
+    $reading = [Activator]::CreateInstance($assembly.GetType('Chepio.Monitor.Reading'),$true)
+    $reading.Name = 'Probe ' + $i; $reading.Text = '40 °C'
+    $reading.GetType().GetField('Kind',$members).SetValue($reading,'Temperature')
+    $reading.GetType().GetField('Id',$members).SetValue($reading,'test/board/temperature/'+$i)
+    $device.Readings.Add($reading)
+}
+$snapshot.GetType().GetField('Devices',$members).GetValue($snapshot).Add($device)
+$catalog.GetType().GetMethod('Update',$members).Invoke($catalog,@($snapshot))
+$rebuild.Invoke($dashboard,@())
+$editorType.GetMethod('Refresh',$members).Invoke($editor,@())
+if ($window.FindName('SensorRows').Children.Count -ne 24 -or $dashboardType.GetField('widgetHeight',$members).GetValue($dashboard) -gt 190) { throw 'Sensor rows do not fit the bounded scrolling region' }
+$picker.FindName('Search').Text = 'Probe 23'
+if ($picker.FindName('Channels').Children.Count -ne 2) { throw 'Search did not isolate one sensor under its device header' }
+Write-Output 'PASS: editor, sensor search, individual choices, bounded layout and empty-widget recovery'

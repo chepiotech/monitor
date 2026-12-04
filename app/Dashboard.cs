@@ -23,6 +23,11 @@ namespace Chepio.Monitor
     internal sealed class Dashboard
     {
         private readonly Settings settings;
+        private readonly WidgetSensors sensors;
+        private readonly Dictionary<WidgetSensor, TextBlock> sensorValues = new Dictionary<WidgetSensor, TextBlock>();
+        private WidgetEditor editor;
+        private int sensorRevision;
+        private double widgetWidth, widgetHeight;
         private Sampling sampling;
         private readonly Window window;
         private readonly DispatcherTimer timer = new DispatcherTimer();
@@ -44,6 +49,7 @@ namespace Chepio.Monitor
         internal Dashboard(Settings options, bool saveSettings)
         {
             settings = options;
+            sensors = new WidgetSensors(options.Widget);
             remember = saveSettings;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Dashboard.xaml"))
                 window = (Window)XamlReader.Load(stream);
@@ -52,13 +58,15 @@ namespace Chepio.Monitor
             AddCard("CPU", "Процессор", "#93CAED");
             AddCard("GPU", "Графика", "#B6A4E8");
             AddCard("RAM", "Память", "#E6BD83");
-            foreach (string key in new[] { "FPS", "CPU", "GPU", "RAM" }) AddCompact(key);
+            foreach (string key in WidgetSelection.Summary) AddCompact(key);
+            RebuildWidget();
+            Get<Button>("ChooseReadings").Click += delegate { OpenEditor(); };
             Get<Button>("Pin").Click += delegate { SetPinned(!settings.Pinned); };
             Get<Button>("Compact").Click += delegate { ToggleCompact(); };
             Get<Button>("MenuButton").Click += delegate { OpenMenu(false); };
             Get<Button>("WidgetMenu").Click += delegate { OpenMenu(false); };
             Get<Border>("Widget").MouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { OpenMenu(true); e.Handled = true; };
-            var widgetMetrics = Get<UniformGrid>("CompactMetrics");
+            var widgetMetrics = Get<Grid>("WidgetBody");
             widgetMetrics.MouseLeftButtonDown += StartWidgetGesture;
             widgetMetrics.MouseMove += DragWidget;
             Get<Button>("FpsAccess").Click += delegate { Elevate(); };
@@ -130,6 +138,55 @@ namespace Chepio.Monitor
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         }
 
+        private void RebuildWidget()
+        {
+            var summary = Get<UniformGrid>("CompactMetrics");
+            int basicCount = 0;
+            for (int i = 0; i < WidgetSelection.Summary.Length; i++)
+            {
+                bool selected = settings.Widget.Shows(WidgetSelection.Summary[i]);
+                summary.Children[i].Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+                if (selected) basicCount++;
+            }
+            summary.Columns = Math.Max(1, basicCount);
+            summary.Visibility = basicCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var rows = Get<UniformGrid>("SensorRows");
+            rows.Children.Clear(); sensorValues.Clear();
+            foreach (var sensor in sensors.Ordered.Where(s => settings.Widget.Shows(s.Key)))
+            {
+                var row = new DockPanel { Height = 18, Margin = new Thickness(3, 0, 4, 0), ToolTip = sensor.Description };
+                var value = new TextBlock { Text = sensors.Value(sensor), FontSize = 11, FontWeight = FontWeights.SemiBold,
+                    Foreground = sensor.Temperature ? Accent : window.Foreground, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3,0,0,0) };
+                AutomationProperties.SetAutomationId(value, "WidgetSensor:" + sensor.Key);
+                AutomationProperties.SetHelpText(value, sensor.Description);
+                DockPanel.SetDock(value, Dock.Right); row.Children.Add(value);
+                row.Children.Add(new TextBlock { Text = sensor.Caption, FontSize = 10, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                rows.Children.Add(row); sensorValues.Add(sensor, value);
+            }
+            int count = sensorValues.Count;
+            rows.Columns = count > 1 ? 2 : 1;
+            int rowCount = (count + rows.Columns - 1) / rows.Columns;
+            Get<ScrollViewer>("SensorScroll").Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            bool empty = count == 0 && basicCount == 0;
+            Get<Button>("ChooseReadings").Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+            widgetWidth = empty ? 168 : Math.Max(26 + Math.Ceiling(58.5 * basicCount), count > 1 ? 356 : count == 1 ? 200 : 0);
+            widgetHeight = empty ? 34 : Math.Max(28, 2 + (basicCount > 0 ? 50 : 0) + (count > 0 ? 3 + 18 * Math.Min(rowCount, 10) : 0));
+            if (settings.Compact && hwnd != IntPtr.Zero)
+            {
+                window.Width = widgetWidth; window.Height = widgetHeight;
+                window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(KeepOnScreen));
+            }
+        }
+
+        private void OpenEditor()
+        {
+            if (editor != null) { editor.Window.Activate(); return; }
+            editor = new WidgetEditor(settings.Widget, sensors, delegate { RebuildWidget(); SaveState(); });
+            editor.Window.Owner = window;
+            editor.Window.Closed += delegate { editor = null; };
+            editor.Window.Show();
+        }
+
         private void OnShown(object sender, EventArgs e)
         {
             window.ContentRendered -= OnShown;
@@ -164,10 +221,10 @@ namespace Chepio.Monitor
             bool small = settings.Compact;
             window.WindowStyle = small ? WindowStyle.None : WindowStyle.SingleBorderWindow;
             window.ResizeMode = small ? ResizeMode.NoResize : ResizeMode.CanResize;
-            window.MinWidth = small ? 260 : 540;
-            window.MinHeight = small ? 52 : 435;
-            window.Width = small ? 260 : settings.Width;
-            window.Height = small ? 52 : settings.Height;
+            window.MinWidth = small ? 80 : 540;
+            window.MinHeight = small ? 28 : 435;
+            window.Width = small ? widgetWidth : settings.Width;
+            window.Height = small ? widgetHeight : settings.Height;
             Get<DockPanel>("Shell").Margin = small ? new Thickness(0) : new Thickness(18, 12, 18, 12);
             var controls = small ? Visibility.Collapsed : Visibility.Visible;
             Get<DockPanel>("Header").Visibility = controls;
@@ -230,6 +287,10 @@ namespace Chepio.Monitor
             var frames = sampling.Frames;
             var snapshot = sampling.Hardware;
             current = snapshot != null && (DateTime.UtcNow - snapshot.TimeUtc).TotalSeconds < 8 ? snapshot : null;
+            sensors.Update(current);
+            if (sensorRevision != sensors.Revision) { sensorRevision = sensors.Revision; RebuildWidget(); }
+            foreach (var row in sensorValues) row.Value.Text = sensors.Value(row.Key);
+            if (editor != null) editor.Refresh();
             var cpu = current == null ? null : current.Cpu;
             var gpu = current == null ? null : current.Gpu;
             SetMetric("CPU", sys.CpuPercent, Thermal(cpu, cpu == null ? null : cpu.CpuTemp));
@@ -307,6 +368,8 @@ namespace Chepio.Monitor
             if (sampling == null) return;
             var menu = new ContextMenu { PlacementTarget = Get<Button>(settings.Compact ? "WidgetMenu" : "MenuButton"),
                 Placement = atPointer ? PlacementMode.MousePoint : PlacementMode.Bottom };
+            var customize = ActionItem("Настроить виджет…", OpenEditor);
+            AutomationProperties.SetAutomationId(customize, "CustomizeWidget"); menu.Items.Add(customize);
             if (settings.Compact)
             {
                 var expand = ActionItem("Развернуть панель", ToggleCompact);

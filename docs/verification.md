@@ -28,6 +28,12 @@ Starting the installed logon task from Task Scheduler opened the dashboard from 
 
 ## Widget size and controls
 
-After building the desktop application, run `powershell.exe -STA -NoProfile -File .\scripts\Test-WidgetLayout.ps1`. The test measures all four columns of the production WPF layout, including four-digit FPS, 100% load, a three-digit temperature and a four-digit RAM quantity.
+After building the desktop application, run `powershell.exe -STA -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Test-WidgetLayout.ps1`. The test measures all four columns of the production WPF layout, including four-digit FPS, 100% load, a three-digit temperature and a four-digit RAM quantity.
 
 On 2026-12-04 the window measured 260 × 52 physical pixels at 100% and 390 × 78 at 150% across three displays. Mouse dragging moved the widget. Its menu, **Ctrl+M** and a double-click switched views and restored the full dashboard's previous size. The application manifest and .NET Framework 4.8 runtime configuration enable scaling on each display. [Microsoft's WPF DPI settings](https://learn.microsoft.com/en-us/dotnet/framework/whats-new/#high-dpi-enhancements)
+
+## Published 0.3.0 upgrade
+
+The downloaded 0.3.0 installer matched the SHA-256 file and GitHub asset digest `9ab81b8fcd60e59ceb076f520f6e48934078734f51e5b27b4b52e468e021996d`. It upgraded an existing 0.2.0 installation. [Release and checksum](https://github.com/chepiotech/monitor/releases/tag/v0.3.0) · [Windows build and checks](https://github.com/chepiotech/monitor/actions/runs/47313728015)
+
+After closing the widget, starting the registered task restored it at exactly the same coordinates on the upper screen, pinned and measuring 260 × 52 physical pixels. The installed widget displayed 64 FPS from a Direct3D 11 renderer on the primary display alongside live CPU and GPU load, both temperatures and RAM usage. The check used the current signed-in session.

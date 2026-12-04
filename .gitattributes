@@ -1,0 +1,3 @@
+*.bmp binary
+third-party/*.html -whitespace
+third-party/*.txt -whitespace

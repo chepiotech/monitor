@@ -1,3 +1,4 @@
+param([switch]$Installer)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Dependencies.ps1')
 $stage = Join-Path $repoRoot '.build\app'
@@ -30,9 +31,11 @@ $arguments = @('/nologo','/utf8output','/codepage:65001','/target:winexe','/plat
 foreach ($lib in @('WindowsBase','PresentationCore','PresentationFramework')) {
     $arguments += '/r:' + (Join-Path $framework ("WPF\$lib.dll"))
 }
-$icon = Join-Path $repoRoot 'installer\Monitor.ico'
-if (Test-Path -LiteralPath $icon) { $arguments += '/win32icon:' + $icon }
+$art = Join-Path $repoRoot '.build\branding'
+& (Join-Path $repoRoot 'installer\Make-Art.ps1') -Destination $art
+$arguments += '/win32icon:' + (Join-Path $art 'Monitor.ico')
 $arguments += @(Get-ChildItem -LiteralPath $source -Filter '*.cs' | Select-Object -ExpandProperty FullName)
 & $compiler $arguments
 if ($LASTEXITCODE) { throw 'Desktop compilation failed' }
 Write-Output (Join-Path $stage 'ChepioMonitor.exe')
+if ($Installer) { & (Join-Path $PSScriptRoot 'Package.ps1') }

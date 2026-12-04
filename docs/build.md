@@ -1,0 +1,33 @@
+# Build and install
+
+Use Windows x64, Windows PowerShell 5.1, .NET Framework 4.8 or later and 64-bit Rust. The release was built with Rust 1.90.0 and the `x86_64-pc-windows-gnu` host. A GNU toolchain can be installed with rustup on Windows without the Visual Studio C++ toolchain. The Rust crate has no external Cargo dependencies.
+
+From the repository root run the following command.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Build.ps1 -Installer
+```
+
+The script runs the Rust tests, builds the native DLL, resolves the managed dependencies of LibreHardwareMonitor from its pinned distribution, compiles the desktop UI with the Windows x64 Framework compiler and builds a per-user NSIS installer. It downloads missing inputs over HTTPS and verifies their SHA-256 values before use. Repeat builds reuse the verified cache in `.build/upstream`. Omit `-Installer` for the desktop build. [Dependency notices](../third-party/README.md)
+
+| Output | Location |
+| --- | --- |
+| Directly runnable application and libraries | `.build/app/ChepioMonitor.exe` |
+| Offline installer | `dist/ChepioMonitor-0.1.0-windows-x64-setup.exe` |
+| Installer SHA-256 | Same directory, filename ending in `.exe.sha256` |
+
+## Installation and removal
+
+Open the setup executable and choose **Установить**. The welcome page offers a single install action. The completion page launches the application. Setup uses the Chepio publisher signature, a multi-size application icon and high-resolution welcome artwork based on the File Forge installer layout.
+
+The default location is `%LOCALAPPDATA%\Programs\Chepio Monitor`. The app appears in Start and in Windows Installed apps. Silent automation uses the NSIS `/S` switch. Close the dashboard before reinstalling or removing it. Uninstall deletes the listed application files. The user's settings stay in their profile and the separately installed hardware driver has its own removal entry.
+
+## Verification
+
+Run the interactive integration test from an elevated PowerShell or a session with ETW permission.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Test-Display.ps1
+```
+
+The probe renders on the primary display and checks secondary-display exclusion if present. [Test results](verification.md)

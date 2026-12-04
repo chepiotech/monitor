@@ -13,3 +13,7 @@ The pinned PresentMon 2.6.0 command explicitly selects `--v2_metrics` to obtain 
 The Rust tests exercise CPU deltas, per-process, per-display and per-swap-chain isolation, missing values and sample expiration. Windows UI Automation verified hardware updates, device selection, the topmost style bit and compact-mode size changes in the normal desktop application.
 
 An ordinary account could read GPU temperature and system utilization. With signed PawnIO 2.2.0 running and an elevated dashboard, diagnostics reported a CPU die temperature, a discrete GPU temperature, two NVMe devices and two DIMMs. Diagnostics output contains local device information and is kept out of the repository.
+
+## Installer lifecycle
+
+`scripts/Test-Installer.ps1 -InstallerPath <setup.exe>` uses an empty per-user installation location. It installs the package, checks Windows registration, launches the installed executable for a real hardware reading, reinstalls to the same location and uninstalls. An unrelated test file must survive removal. All of these checks passed on Windows x64 on 2026-12-04.

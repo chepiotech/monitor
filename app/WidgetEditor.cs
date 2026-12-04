@@ -29,6 +29,7 @@ namespace Chepio.Monitor
         {
             options = selection; sensors = catalog; changed = onChanged;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WidgetEditor.xaml")) Window = (Window)XamlReader.Load(stream);
+            Window.Icon = ApplicationIcon.WindowImage;
             foreach (string id in WidgetSelection.Summary) Get<UniformGrid>("Summary").Children.Add(Choice(id, id, null));
             Get<CheckBox>("AllTemperatures").Click += delegate {
                 options.SetTemperatures(!options.AllTemperatures || options.HasTemperatureExceptions);

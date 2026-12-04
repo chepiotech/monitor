@@ -37,9 +37,7 @@
         <Button x:Name="MenuButton" Content="•••" AutomationProperties.Name="Настройки и выбор экрана" ToolTip="Настройки и выбор экрана"/>
       </StackPanel>
       <StackPanel x:Name="Brand" Orientation="Horizontal" VerticalAlignment="Center">
-        <Border Background="#244235" CornerRadius="6" Width="29" Height="29" Margin="0,0,8,0">
-          <Path Data="M3,12 L8,12 11,5 15,19 18,10 23,10" Stroke="#A1E3C0" StrokeThickness="1.8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
+        <Image x:Name="BrandImage" Width="29" Height="29" Margin="0,0,8,0" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
         <TextBlock Text="Monitor" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </StackPanel>
     </DockPanel>

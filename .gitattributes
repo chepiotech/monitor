@@ -1,3 +1,4 @@
 *.bmp binary
+"Monitor Icon" binary
 third-party/*.html -whitespace
 third-party/*.txt -whitespace

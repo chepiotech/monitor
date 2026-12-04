@@ -32,3 +32,5 @@ Version 0.2 adds automatic startup. Its design and the three follow-up milestone
 | 3. Tray and release | Add show, hide, settings and exit actions to the Windows notification area. Publish and install the upgrade. | Restore the widget from the tray, exit cleanly, relaunch via the sign-in task and verify saved choices with real hardware. |
 
 The widget also needs numeric severity colors. Use device-reported temperature thresholds where applicable and configurable display thresholds for other readings. Check both boundaries, low-FPS direction, missing samples and saved overrides before publishing.
+
+Use the supplied `Monitor Icon` PNG as the application icon master. Generate the Windows icon sizes at build time and check the notification icon, desktop windows, installer and Start shortcut against that source.

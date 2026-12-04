@@ -112,7 +112,8 @@ Section
   !insertmacro InstallPayload
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Chepio Monitor.lnk" "$INSTDIR\ChepioMonitor.exe"
+  CreateShortcut "$SMPROGRAMS\Chepio Monitor.lnk" "$INSTDIR\ChepioMonitor.exe" "" "$INSTDIR\ChepioMonitor.exe" 0
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 5, w "$SMPROGRAMS\Chepio Monitor.lnk", p 0)'
   WriteRegStr SHCTX "${ARP}" "DisplayName" "Chepio Monitor"
   WriteRegStr SHCTX "${ARP}" "Publisher" "Chepio.tech"
   WriteRegStr SHCTX "${ARP}" "DisplayVersion" "0.3.0"

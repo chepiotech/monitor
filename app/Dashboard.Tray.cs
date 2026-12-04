@@ -28,8 +28,8 @@ namespace Chepio.Monitor
                 mode.Text = settings.Compact ? "Открыть полную панель" : "Открыть виджет";
                 pin.Checked = settings.Pinned;
             };
-            trayImage = Icon.ExtractAssociatedIcon(typeof(Dashboard).Assembly.Location);
-            tray = new Forms.NotifyIcon { Icon = trayImage ?? SystemIcons.Application, Text = "Chepio Monitor", ContextMenuStrip = trayMenu, Visible = true };
+            trayImage = ApplicationIcon.ForTray();
+            tray = new Forms.NotifyIcon { Icon = trayImage, Text = "Chepio Monitor", ContextMenuStrip = trayMenu, Visible = true };
             tray.MouseDoubleClick += delegate(object sender, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) ShowFromTray(); };
             window.StateChanged += OnTrayRestore;
         }

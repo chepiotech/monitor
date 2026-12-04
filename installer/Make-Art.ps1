@@ -2,28 +2,26 @@ param([Parameter(Mandatory=$true)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+$master = [Drawing.Image]::FromFile((Join-Path (Split-Path $PSScriptRoot -Parent) 'Monitor Icon'))
 
 function New-MonitorIcon([int]$Size) {
-    $image = New-Object Drawing.Bitmap $Size,$Size
+    $image = New-Object Drawing.Bitmap $Size,$Size,([Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [Drawing.Graphics]::FromImage($image)
-    $path = New-Object Drawing.Drawing2D.GraphicsPath
-    $tile = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml('#203C33'))
-    $stroke = New-Object Drawing.Pen ([Drawing.ColorTranslator]::FromHtml('#A1E3C0')),5
+    $attributes = New-Object Drawing.Imaging.ImageAttributes
     try {
-        $g.SmoothingMode = 'AntiAlias'
-        $g.ScaleTransform($Size / 64.0, $Size / 64.0)
-        $path.AddArc(2,2,20,20,180,90); $path.AddArc(42,2,20,20,270,90)
-        $path.AddArc(42,42,20,20,0,90); $path.AddArc(2,42,20,20,90,90); $path.CloseFigure()
-        $g.FillPath($tile,$path)
-        $stroke.LineJoin = 'Round'; $stroke.StartCap = 'Round'; $stroke.EndCap = 'Round'
-        [Drawing.PointF[]]$points = @([Drawing.PointF]::new(11,34),[Drawing.PointF]::new(21,34),
-            [Drawing.PointF]::new(27,18),[Drawing.PointF]::new(35,47),[Drawing.PointF]::new(42,29),[Drawing.PointF]::new(53,29))
-        $g.DrawLines($stroke,$points)
-    } finally { $g.Dispose(); $path.Dispose(); $tile.Dispose(); $stroke.Dispose() }
+        $g.CompositingMode = 'SourceCopy'
+        $g.InterpolationMode = 'HighQualityBicubic'
+        $g.PixelOffsetMode = 'HighQuality'
+        $attributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
+        $scale = $Size / [Math]::Max($master.Width,$master.Height)
+        $width = [int][Math]::Round($master.Width*$scale); $height = [int][Math]::Round($master.Height*$scale)
+        $bounds = [Drawing.Rectangle]::new([int](($Size-$width)/2),[int](($Size-$height)/2),$width,$height)
+        $g.DrawImage($master,$bounds,0,0,$master.Width,$master.Height,[Drawing.GraphicsUnit]::Pixel,$attributes)
+    } finally { $g.Dispose(); $attributes.Dispose() }
     return $image
 }
 
-$sizes = @(16,24,32,48,64,128,256)
+$sizes = @(16,20,24,32,40,48,64,128,256)
 $frames = foreach ($size in $sizes) {
     $image = New-MonitorIcon $size
     $ms = New-Object IO.MemoryStream
@@ -33,10 +31,18 @@ $frames = foreach ($size in $sizes) {
         $w.Write([int]40); $w.Write([int]$size); $w.Write([int]($size * 2))
         $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([int]0); $w.Write([int]($size*$size*4))
         1..4 | ForEach-Object { $w.Write([int]0) }
+        $mask = New-Object byte[] ($maskStride*$size)
         for ($y=$size-1; $y -ge 0; $y--) {
-            for ($x=0; $x -lt $size; $x++) { $w.Write([int]$image.GetPixel($x,$y).ToArgb()) }
+            for ($x=0; $x -lt $size; $x++) {
+                $pixel = $image.GetPixel($x,$y)
+                $w.Write([int]$pixel.ToArgb())
+                if ($pixel.A -eq 0) {
+                    $at = ($size-1-$y)*$maskStride + ($x -shr 3)
+                    $mask[$at] = $mask[$at] -bor (128 -shr ($x % 8))
+                }
+            }
         }
-        $w.Write((New-Object byte[] ($maskStride*$size)))
+        $w.Write($mask)
         [pscustomobject]@{ Size=$size; Data=$ms.ToArray() }
     } finally { $image.Dispose(); $w.Dispose(); $ms.Dispose() }
 }
@@ -68,4 +74,4 @@ try {
     $g.DrawString('Chepio Monitor',$font,$text,([Drawing.RectangleF]::new(0,280,328,80)),$format)
     $g.DrawImageUnscaled($brand,14,493)
     $panel.Save((Join-Path $Destination 'sidebar.bmp'),[Drawing.Imaging.ImageFormat]::Bmp)
-} finally { $g.Dispose(); $panel.Dispose(); $mark.Dispose(); $brand.Dispose(); $font.Dispose(); $text.Dispose(); $format.Dispose() }
+} finally { $g.Dispose(); $panel.Dispose(); $mark.Dispose(); $brand.Dispose(); $font.Dispose(); $text.Dispose(); $format.Dispose(); $master.Dispose() }

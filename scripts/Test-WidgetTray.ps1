@@ -18,6 +18,13 @@ try {
     $window.Show(); Pump
     $icon = $type.GetField('tray',$members).GetValue($dashboard)
     if (!$icon -or !$icon.Visible) { throw 'Notification icon missing' }
+    $expected = [Drawing.Icon]::new((Join-Path $root '.build\branding\Monitor.ico'),$icon.Icon.Size)
+    $a = $icon.Icon.ToBitmap(); $b = $expected.ToBitmap()
+    try {
+        for ($y=0; $y -lt $a.Height; $y++) { for ($x=0; $x -lt $a.Width; $x++) {
+            if ($a.GetPixel($x,$y).ToArgb() -ne $b.GetPixel($x,$y).ToArgb()) { throw 'Notification icon differs from supplied artwork' }
+        } }
+    } finally { $a.Dispose(); $b.Dispose(); $expected.Dispose() }
     $menu = $icon.ContextMenuStrip
     $menu.Items[0].PerformClick(); Pump
     if ($window.WindowState -ne 'Minimized' -or $window.ShowInTaskbar) { throw 'Tray hide did not remove the window from the taskbar' }

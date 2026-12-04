@@ -25,6 +25,7 @@ namespace Chepio.Monitor
         {
             options = selection; changed = onChanged;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ThresholdEditor.xaml")) window = (Window)XamlReader.Load(stream);
+            window.Icon = ApplicationIcon.WindowImage;
             var picker = Get<ComboBox>("Metric");
             foreach (var id in WidgetSelection.Summary)
                 picker.Items.Add(new Option { Key = id, Caption = id == "FPS" ? "FPS" : id + " · загрузка", Unit = id == "FPS" ? "FPS" : "%", Automatic = ThresholdRule.Summary(id) });

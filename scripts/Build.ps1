@@ -36,6 +36,7 @@ foreach ($lib in @('WindowsBase','PresentationCore','PresentationFramework')) {
 $art = Join-Path $repoRoot '.build\branding'
 & (Join-Path $repoRoot 'installer\Make-Art.ps1') -Destination $art
 $arguments += '/win32icon:' + (Join-Path $art 'Monitor.ico')
+$arguments += '/resource:' + (Join-Path $art 'Monitor.ico') + ',Monitor.ico'
 $arguments += @(Get-ChildItem -LiteralPath $source -Filter '*.cs' | Select-Object -ExpandProperty FullName)
 & $compiler $arguments
 if ($LASTEXITCODE) { throw 'Desktop compilation failed' }

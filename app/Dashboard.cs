@@ -53,6 +53,8 @@ namespace Chepio.Monitor
             remember = saveSettings;
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Dashboard.xaml"))
                 window = (Window)XamlReader.Load(stream);
+            window.Icon = ApplicationIcon.WindowImage;
+            Get<Image>("BrandImage").Source = ApplicationIcon.HeaderImage;
             fpsChart = new Chart(Accent, 0);
             Get<Grid>("FpsGraph").Children.Add(fpsChart);
             AddCard("CPU", "Процессор", "#93CAED");

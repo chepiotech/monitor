@@ -59,7 +59,10 @@
               </StackPanel>
               <Grid x:Name="FpsGraph" Grid.Column="1" Margin="0,4,0,2" MaxHeight="62"/>
             </Grid>
-            <TextBlock Grid.Row="2" x:Name="FpsSource" Style="{StaticResource Caption}" Text="Ожидание игры на основном экране"/>
+            <DockPanel Grid.Row="2">
+              <Button DockPanel.Dock="Right" x:Name="FpsAccess" Content="Включить с правами администратора…" Visibility="Collapsed" Padding="8,3"/>
+              <TextBlock x:Name="FpsSource" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="Ожидание игры на основном экране"/>
+            </DockPanel>
           </Grid>
         </Border>
         <UniformGrid x:Name="Metrics" Grid.Row="2" Columns="3" Margin="-4,0"/>

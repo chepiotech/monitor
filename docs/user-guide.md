@@ -11,7 +11,7 @@ On the first launch, the dashboard chooses the screen whose work area begins hig
 1. Make the game display the primary screen in Windows display settings. Start the game there.
 2. Leave **••• → Измерять FPS** enabled. The overview identifies the window supplying frames. Clicking the dashboard on the other screen keeps the primary screen as the measurement target.
 3. If several applications are rendering, use **••• → Источник FPS на основном экране** to select the game window. Automatic selection searches eligible windows in front-to-back order. Manual selection applies to the current process lifetime.
-4. If the panel reports an ETW permissions error, use **••• → Запустить с правами администратора…**. Windows also allows trace collection for members of Performance Log Users. The application does not change group membership.
+4. If the panel reports an ETW permissions error, press **Включить с правами администратора…** on the FPS card or use the same action in the menu. Windows also allows trace collection for members of Performance Log Users.
 
 FPS uses the mean duration of displayed frames over the last two seconds, on the most active eligible swap chain for the selected process. Pausing, closing or minimizing the game eventually clears the number. Games whose rendering process has no eligible top-level window or whose presentation path omits display timing may have no reading.
 

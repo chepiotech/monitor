@@ -55,6 +55,7 @@ namespace Chepio.Monitor
             Get<Button>("Pin").Click += delegate { SetPinned(!settings.Pinned); };
             Get<Button>("Compact").Click += delegate { ToggleCompact(); };
             Get<Button>("MenuButton").Click += delegate { OpenMenu(); };
+            Get<Button>("FpsAccess").Click += delegate { Elevate(); };
             Get<Button>("OverviewButton").Click += delegate { SelectView(false); };
             Get<Button>("DevicesButton").Click += delegate { SelectView(true); };
             Get<ComboBox>("DevicePicker").SelectionChanged += delegate { if (!updatingPicker) UpdateRows(); };
@@ -204,6 +205,7 @@ namespace Chepio.Monitor
             Get<TextBlock>("FpsValue").Text = compactValues["FPS"].Text = Number(frames.Rate);
             Get<TextBlock>("FpsSource").Text = frames.Source;
             Get<TextBlock>("FpsSource").ToolTip = frames.Source;
+            Get<Button>("FpsAccess").Visibility = frames.State == 2 && !Program.IsElevated() ? Visibility.Visible : Visibility.Collapsed;
             fpsChart.Add(frames.Rate);
             var status = Get<TextBlock>("Status");
             status.Text = settings.Compact ? frames.Source : current == null

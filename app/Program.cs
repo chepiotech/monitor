@@ -26,20 +26,27 @@ namespace Chepio.Monitor
         private static int Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "--diagnostics") return Diagnostics.Write(args[1]);
+            if (args.Length == 1 && Array.IndexOf(new[] { "--startup-install", "--startup-enable", "--startup-disable", "--startup-uninstall" }, args[0]) >= 0)
+            {
+                try { Startup.Configure(args[0]); return 0; }
+                catch (Exception ex) { Trace.TraceError(ex.ToString()); return 1; }
+            }
             int previous;
             if (args.Length == 2 && args[0] == "--replace" && Int32.TryParse(args[1], out previous))
             {
                 try { using (var old = Process.GetProcessById(previous)) old.WaitForExit(6000); }
                 catch (ArgumentException) { }
             }
-            using (var instance = new Mutex(false, @"Local\ChepioMonitor.Dashboard"))
+            Mutex instance;
+            try { instance = new Mutex(false, @"Local\ChepioMonitor.Dashboard"); }
+            catch (UnauthorizedAccessException) { ActivateExisting(); return 0; }
+            using (instance)
             {
                 bool acquired;
                 try { acquired = instance.WaitOne(0); } catch (AbandonedMutexException) { acquired = true; }
                 if (!acquired)
                 {
-                    var hwnd = FindWindow(null, "Chepio Monitor");
-                    if (hwnd != IntPtr.Zero) { if (IsIconic(hwnd)) ShowWindow(hwnd, 9); SetForegroundWindow(hwnd); }
+                    ActivateExisting();
                     return 0;
                 }
                 try
@@ -55,6 +62,14 @@ namespace Chepio.Monitor
                 }
                 finally { instance.ReleaseMutex(); }
             }
+        }
+
+        private static void ActivateExisting()
+        {
+            var hwnd = FindWindow(null, "Chepio Monitor");
+            if (hwnd == IntPtr.Zero) return;
+            if (IsIconic(hwnd)) ShowWindow(hwnd, 9);
+            SetForegroundWindow(hwnd);
         }
     }
 }

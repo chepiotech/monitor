@@ -275,6 +275,18 @@ namespace Chepio.Monitor
                 displays.Items.Add(item);
             }
             menu.Items.Add(displays);
+            var automaticStart = ActionItem("Запускать при входе в Windows", delegate {
+                try { Startup.Toggle(); }
+                catch (Exception ex) { MessageBox.Show(window, ex.GetBaseException().Message, "Автозапуск Chepio Monitor"); }
+            });
+            automaticStart.IsEnabled = Startup.Installed;
+            if (automaticStart.IsEnabled)
+            {
+                try { automaticStart.IsChecked = Startup.Enabled; }
+                catch (Exception ex) { automaticStart.ToolTip = ex.GetBaseException().Message; }
+            }
+            else automaticStart.ToolTip = "Доступно в установленной версии";
+            menu.Items.Add(automaticStart);
             var fps = ActionItem("Измерять FPS", delegate { settings.Fps = !settings.Fps; sampling.RefreshCapture(settings.Fps); });
             fps.IsChecked = settings.Fps; menu.Items.Add(fps);
             var sources = new MenuItem { Header = "Источник FPS на основном экране", IsEnabled = settings.Fps };

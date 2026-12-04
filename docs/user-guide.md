@@ -15,6 +15,12 @@ On the first launch, the dashboard chooses the screen whose work area begins hig
 
 FPS uses the mean duration of displayed frames over the last two seconds, on the most active eligible swap chain for the selected process. Pausing, closing or minimizing the game eventually clears the number. Games whose rendering process has no eligible top-level window or whose presentation path omits display timing may have no reading.
 
+## Open automatically at sign-in
+
+Setup enables automatic startup for the installing account. Use **••• → Запускать при входе в Windows** to turn it off or back on. On the next Windows sign-in the panel opens with the saved monitor and pin settings. The interactive desktop becomes available after signing in.
+
+An administrator installation uses the visible **Chepio Monitor** folder in Windows Task Scheduler. The task runs the protected application in Program Files with the current account's interactive token. Windows asks for consent to configure this once. There is no password prompt on each sign-in. Standard-user installations register a per-user Startup app and run with ordinary permissions. Both modes use built-in Windows features.
+
 ## Read hardware
 
 Select **Устройства** and choose a CPU, GPU, DIMM, drive, volume, network adapter or controller. The list depends on the hardware. Separate graphics adapters have separate sensors. Hover over the overview's shortened device name to see the full name.
@@ -26,5 +32,7 @@ For missing CPU temperatures, open **••• → Драйвер темпера
 Settings are stored in `%LOCALAPPDATA%\Chepio\Monitor\settings.xml`. For a hardware report, run the installed application with `--diagnostics` and an output path. The file stays at the path you supplied.
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Chepio Monitor\ChepioMonitor.exe" --diagnostics "$env:TEMP\chepio-monitor.txt" | Out-Null
+$app = "$env:ProgramFiles\Chepio Monitor\ChepioMonitor.exe"
+if (!(Test-Path -LiteralPath $app)) { $app = "$env:LOCALAPPDATA\Programs\Chepio Monitor\ChepioMonitor.exe" }
+& $app --diagnostics "$env:TEMP\chepio-monitor.txt" | Out-Null
 ```

@@ -10,7 +10,7 @@ On the first launch, the dashboard chooses the screen whose work area begins hig
 
 Choose **Виджет** or press **Ctrl+M**. The borderless strip measures 260 × 52 logical pixels and follows Windows display scaling. It shows primary-display FPS, CPU and GPU load with temperatures, and RAM usage with the amount in use. The main readings use 14-unit type, and the labels use 10-unit type. Hover over the FPS reading to see its source.
 
-Open **⋮ → Развернуть панель** to return to the dashboard. The same menu contains pinning, display, FPS and automatic startup controls. **Ctrl+T** also toggles pinning.
+Drag any reading to move the widget. Double-click a reading, press **Ctrl+M** or choose **⋮ → Развернуть панель** to return to the dashboard at its previous size. Open the menu with a right-click or **Shift+F10** for pinning, display, FPS and automatic startup controls. **Ctrl+T** also toggles pinning. Changing the mode, moving the widget and toggling pinning save those choices for the next sign-in.
 
 ## Read game FPS
 

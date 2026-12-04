@@ -32,5 +32,4 @@ function Copy-SensorLibraries([string]$Destination) {
         $assembly = [Reflection.Assembly]::ReflectionOnlyLoad([IO.File]::ReadAllBytes($path))
         foreach ($ref in $assembly.GetReferencedAssemblies()) { $pending.Enqueue($ref.Name) }
     }
-    Copy-Item -LiteralPath (Join-Path $source 'LibreHardwareMonitor.exe.config') -Destination (Join-Path $Destination 'ChepioMonitor.exe.config') -Force
 }

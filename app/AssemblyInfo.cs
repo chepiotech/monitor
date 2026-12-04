@@ -1,5 +1,7 @@
 // Core
 using System.Reflection;
+using System.Runtime.Versioning;
+[assembly: TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("Chepio Monitor")]
 [assembly: AssemblyProduct("Chepio Monitor")]
 [assembly: AssemblyDescription("Windows hardware and game frame monitor")]

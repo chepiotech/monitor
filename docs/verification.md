@@ -25,3 +25,9 @@ The 0.2.0 test verified the sign-in task in Windows Task Scheduler, its executab
 On 2026-12-04 the downloaded x64 installer matched both its published checksum and the GitHub asset digest. Its SHA-256 was `334dd8afc8bd0e94e004cd9ea1a11c3149a85f2795e4b5f13502c6e450655297`. [GitHub release](https://github.com/chepiotech/monitor/releases/tag/v0.2.0) · [Windows build and installer checks](https://github.com/chepiotech/monitor/actions/runs/47310760736)
 
 Starting the installed logon task from Task Scheduler opened the dashboard from Program Files. The panel was pinned on the upper display and showed 64 FPS from a Direct3D 11 test window on the primary display. Hardware diagnostics from the installed executable also returned CPU and discrete GPU temperatures, two storage devices and two DIMMs. The desktop session stayed open throughout this check. Game-specific compatibility and a full sign-out/sign-in cycle were outside this test.
+
+## Widget size and controls
+
+After building the desktop application, run `powershell.exe -STA -NoProfile -File .\scripts\Test-WidgetLayout.ps1`. The test measures all four columns of the production WPF layout, including four-digit FPS, 100% load, a three-digit temperature and a four-digit RAM quantity.
+
+On 2026-12-04 the window measured 260 × 52 physical pixels at 100% and 390 × 78 at 150% across three displays. Mouse dragging moved the widget. Its menu, **Ctrl+M** and a double-click switched views and restored the full dashboard's previous size. The application manifest and .NET Framework 4.8 runtime configuration enable scaling on each display. [Microsoft's WPF DPI settings](https://learn.microsoft.com/en-us/dotnet/framework/whats-new/#high-dpi-enhancements)

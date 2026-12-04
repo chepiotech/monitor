@@ -20,6 +20,7 @@ if ($LASTEXITCODE) { throw 'Rust tests failed' }
 if ($LASTEXITCODE) { throw 'Rust build failed' }
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native\target\release\monitor_core.dll') -Destination $stage -Force
 Copy-SensorLibraries $stage
+Copy-Item -LiteralPath (Join-Path $repoRoot 'app\ChepioMonitor.exe.config') -Destination $stage -Force
 $pm = Get-VerifiedFile 'PresentMon.exe' 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe' 'b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af'
 Copy-Item -LiteralPath $pm -Destination $stage -Force
 $source = Join-Path $repoRoot 'app'

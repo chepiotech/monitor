@@ -20,6 +20,8 @@ jobs:
         shell: powershell
         run: |
           .\scripts\Build.ps1 -Installer
+          powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\scripts\Test-WidgetLayout.ps1
+          if ($LASTEXITCODE) { throw 'Widget layout verification failed' }
           $version = (Get-Item .\.build\app\ChepioMonitor.exe).VersionInfo.FileVersion -replace '\.0$',''
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw 'Tag and binary version differ' }
           .\scripts\Test-Installer.ps1 -InstallerPath ".\dist\ChepioMonitor-$version-windows-x64-setup.exe"

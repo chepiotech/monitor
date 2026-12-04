@@ -34,6 +34,7 @@ namespace Chepio.Monitor
         private readonly Chart fpsChart;
         private HardwareSnapshot current;
         private string deviceSignature;
+        private Point? widgetDragOrigin;
         private bool details, updatingPicker;
         private IntPtr hwnd;
         private readonly bool remember;
@@ -57,6 +58,9 @@ namespace Chepio.Monitor
             Get<Button>("MenuButton").Click += delegate { OpenMenu(false); };
             Get<Button>("WidgetMenu").Click += delegate { OpenMenu(false); };
             Get<Border>("Widget").MouseRightButtonUp += delegate(object sender, MouseButtonEventArgs e) { OpenMenu(true); e.Handled = true; };
+            var widgetMetrics = Get<UniformGrid>("CompactMetrics");
+            widgetMetrics.MouseLeftButtonDown += StartWidgetGesture;
+            widgetMetrics.MouseMove += DragWidget;
             Get<Button>("FpsAccess").Click += delegate { Elevate(); };
             Get<Button>("OverviewButton").Click += delegate { SelectView(false); };
             Get<Button>("DevicesButton").Click += delegate { SelectView(true); };
@@ -105,7 +109,7 @@ namespace Chepio.Monitor
             var value = new TextBlock { Text = "—", FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = key == "FPS" ? Accent : window.Foreground };
             AutomationProperties.SetAutomationId(value, "Widget" + key + "Value");
             box.Children.Add(value);
-            var detail = new TextBlock { Foreground = Muted, FontSize = 10 };
+            var detail = new TextBlock { Text = key == "FPS" ? "осн. экран" : "—", Foreground = Muted, FontSize = 10 };
             AutomationProperties.SetAutomationId(detail, "Widget" + key + "Detail");
             box.Children.Add(detail);
             compactDetails[key] = detail;
@@ -136,11 +140,14 @@ namespace Chepio.Monitor
 
         private void OnDisplayChanged(object sender, EventArgs e)
         {
-            window.Dispatcher.BeginInvoke(new Action(delegate {
-                if (!window.IsVisible) return;
-                Desktop.Rect r;
-                if (Desktop.GetWindowRect(hwnd, out r)) Desktop.Place(hwnd, Screen.FromHandle(hwnd), r.Left, r.Top);
-            }));
+            window.Dispatcher.BeginInvoke(new Action(KeepOnScreen));
+        }
+
+        private void KeepOnScreen()
+        {
+            if (!window.IsVisible) return;
+            Desktop.Rect r;
+            if (Desktop.GetWindowRect(hwnd, out r)) Desktop.Place(hwnd, Screen.FromHandle(hwnd), r.Left, r.Top);
         }
 
         private void SetPinned(bool pinned)
@@ -149,6 +156,7 @@ namespace Chepio.Monitor
             Get<Button>("Pin").BorderBrush = pinned ? Accent : ColorBrush("#39434A");
             Get<Button>("Pin").Foreground = pinned ? Accent : window.Foreground;
             AutomationProperties.SetHelpText(Get<Button>("Pin"), pinned ? "Включено" : "Выключено");
+            SaveState();
         }
 
         private void ApplyMode()
@@ -174,8 +182,30 @@ namespace Chepio.Monitor
             if (!settings.Compact && window.WindowState == WindowState.Normal) { settings.Width = window.ActualWidth; settings.Height = window.ActualHeight; }
             if (window.WindowState != WindowState.Normal) window.WindowState = WindowState.Normal;
             settings.Compact = !settings.Compact;
+            widgetDragOrigin = null;
             ApplyMode();
-            window.Dispatcher.BeginInvoke(new Action(delegate { OnDisplayChanged(this, EventArgs.Empty); }), DispatcherPriority.Loaded);
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(delegate {
+                KeepOnScreen();
+                Get<Button>(settings.Compact ? "WidgetMenu" : "Compact").Focus();
+                SaveState();
+            }));
+        }
+
+        private void StartWidgetGesture(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 2) { ToggleCompact(); e.Handled = true; }
+            else widgetDragOrigin = e.GetPosition((IInputElement)sender);
+        }
+
+        private void DragWidget(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) { widgetDragOrigin = null; return; }
+            if (!widgetDragOrigin.HasValue) return;
+            var delta = e.GetPosition((IInputElement)sender) - widgetDragOrigin.Value;
+            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            widgetDragOrigin = null;
+            window.DragMove();
+            SaveState();
         }
 
         private void SelectView(bool showDevices)
@@ -212,7 +242,6 @@ namespace Chepio.Monitor
             compactDetails["RAM"].Text = sys.TotalBytes == 0 ? "—" : usedGiB >= 1024
                 ? (usedGiB / 1024).ToString("0.#", Russian) + " ТиБ"
                 : usedGiB.ToString(usedGiB < 100 ? "0.#" : "0", Russian) + " ГиБ";
-            compactDetails["FPS"].Text = "осн. экран";
             compactDetails["FPS"].ToolTip = compactValues["FPS"].ToolTip = frames.Source;
             Get<TextBlock>("FpsValue").Text = compactValues["FPS"].Text = Number(frames.Rate);
             Get<TextBlock>("FpsSource").Text = frames.Source;
@@ -295,7 +324,7 @@ namespace Chepio.Monitor
             {
                 var s = screen;
                 var item = ActionItem(s.DeviceName.Replace(@"\\.\DISPLAY", "Экран ") + (s.Primary ? " · основной" : "") +
-                    String.Format("   {0} × {1}", s.Bounds.Width, s.Bounds.Height), delegate { Desktop.Place(hwnd, s, null, null); });
+                    String.Format("   {0} × {1}", s.Bounds.Width, s.Bounds.Height), delegate { Desktop.Place(hwnd, s, null, null); SaveState(); });
                 item.IsChecked = s.DeviceName == Screen.FromHandle(hwnd).DeviceName;
                 displays.Items.Add(item);
             }
@@ -345,6 +374,10 @@ namespace Chepio.Monitor
 
         private void OnKey(object sender, KeyEventArgs e)
         {
+            if (settings.Compact && (e.Key == Key.Apps || (e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)))
+            {
+                OpenMenu(false); e.Handled = true; return;
+            }
             if (Keyboard.Modifiers != ModifierKeys.Control) return;
             if (e.Key == Key.T) SetPinned(!settings.Pinned);
             else if (e.Key == Key.M) ToggleCompact();
@@ -352,19 +385,22 @@ namespace Chepio.Monitor
             e.Handled = true;
         }
 
+        private void SaveState()
+        {
+            if (!remember || hwnd == IntPtr.Zero) return;
+            Desktop.Rect rect;
+            if (window.WindowState == WindowState.Normal && Desktop.GetWindowRect(hwnd, out rect))
+            {
+                settings.Left = rect.Left; settings.Top = rect.Top; settings.Screen = Screen.FromHandle(hwnd).DeviceName;
+                if (!settings.Compact) { settings.Width = window.ActualWidth; settings.Height = window.ActualHeight; }
+            }
+            try { settings.Save(); } catch (Exception ex) { Trace.TraceWarning(ex.Message); }
+        }
+
         private void OnClosing(object sender, CancelEventArgs e)
         {
             timer.Stop();
-            if (remember)
-            {
-                Desktop.Rect rect;
-                if (window.WindowState == WindowState.Normal && Desktop.GetWindowRect(hwnd, out rect))
-                {
-                    settings.Left = rect.Left; settings.Top = rect.Top; settings.Screen = Screen.FromHandle(hwnd).DeviceName;
-                    if (!settings.Compact) { settings.Width = window.ActualWidth; settings.Height = window.ActualHeight; }
-                }
-                try { settings.Save(); } catch (Exception ex) { Trace.TraceWarning(ex.Message); }
-            }
+            SaveState();
             if (sampling != null) sampling.Dispose();
         }
     }

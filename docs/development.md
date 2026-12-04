@@ -14,3 +14,11 @@ The application has two independent display choices. Windows designates the prim
 Each stage is a separate change pushed to GitHub after its checks. The release guide records the environment and distinguishes hardware observations from synthetic test cases.
 
 Version 0.2 adds automatic startup. Its design and the three follow-up milestones are recorded in [Start the panel when the user signs in](decisions/0002-start-at-sign-in.md).
+
+## Desktop widget
+
+| Stage | Change and purpose | Acceptance check |
+| --- | --- | --- |
+| 1. Layout | Replace the compact window's title bar, toolbar and status line with four small readings and one menu. Keep the saved compact preference so existing installations can open the widget. | A 260 × 52 logical-pixel window shows primary-screen FPS, CPU and GPU load and temperatures, and RAM usage. |
+| 2. Controls | Let the user drag the readings, return to the dashboard, change pinning and close the widget. Use the dashboard's existing sampler and sign-in setting. | Switch with the mouse and keyboard, check the full dashboard's original size and restore the widget after closing. |
+| 3. Delivery | Publish the Windows installer and verify the upgraded application in an interactive session. | Start the installed widget through the registered logon task, check its physical screen and measure FPS from a test renderer on the primary display. |

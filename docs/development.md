@@ -22,3 +22,11 @@ Version 0.2 adds automatic startup. Its design and the three follow-up milestone
 | 1. Layout | Replace the compact window's title bar, toolbar and status line with four small readings and one menu. Keep the saved compact preference so existing installations can open the widget. | A 260 × 52 logical-pixel window shows primary-screen FPS, CPU and GPU load and temperatures, and RAM usage. |
 | 2. Controls | Let the user drag the readings, return to the dashboard, change pinning and close the widget. Use the dashboard's existing sampler and sign-in setting. | Switch with the mouse and keyboard, check the full dashboard's original size and restore the widget after closing. |
 | 3. Delivery | Publish the Windows installer and verify the upgraded application in an interactive session. | Start the installed widget through the registered logon task, check its physical screen and measure FPS from a test renderer on the primary display. |
+
+## Component temperatures and notification area
+
+| Stage | Change and purpose | Acceptance check |
+| --- | --- | --- |
+| 1. Sensor selection | Identify hardware channels by provider ID. Show every reported temperature by default and save individual choices across launches. | Distinguish current temperatures from drive warning thresholds and DIMM configuration. Reconnect a selected sensor and read a legacy settings file. |
+| 2. Widget and editor | Add a compact, scrollable sensor list and a searchable settings window. Allow adding or removing summary readings and individual hardware channels. | Change the list live, hide every reading, recover through settings and restore the original four-column strip. |
+| 3. Tray and release | Add show, hide, settings and exit actions to the Windows notification area. Publish and install the upgrade. | Restore the widget from the tray, exit cleanly, relaunch via the sign-in task and verify saved choices with real hardware. |

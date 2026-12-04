@@ -21,7 +21,7 @@ $groups = [ordered]@{
     '' = @($runtime | ForEach-Object { (Get-Item -LiteralPath (Join-Path $stage $_)).FullName }) + @((Join-Path $repoRoot 'README.md'))
     'third-party' = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'third-party') -File | Sort-Object Name | Select-Object -ExpandProperty FullName)
     'sources' = @(foreach ($a in $archives) { Get-VerifiedFile $a[0] $a[1] $a[2] })
-    'docs' = @('user-guide.md','sensors.md','build.md','verification.md','development.md') | ForEach-Object { (Get-Item -LiteralPath (Join-Path $repoRoot ('docs\' + $_))).FullName }
+    'docs' = @('user-guide.md','sensors.md','build.md','verification.md','development.md','release-notes.md') | ForEach-Object { (Get-Item -LiteralPath (Join-Path $repoRoot ('docs\' + $_))).FullName }
     'docs\decisions' = @((Join-Path $repoRoot 'docs\decisions\0001-windows-telemetry.md'))
 }
 $install = New-Object 'System.Collections.Generic.List[string]'

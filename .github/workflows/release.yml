@@ -1,0 +1,40 @@
+name: Publish Windows release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      RUSTUP_TOOLCHAIN: 1.90.0-x86_64-pc-windows-gnu
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install release compiler
+        run: rustup toolchain install 1.90.0-x86_64-pc-windows-gnu --profile minimal
+      - name: Build and verify Windows package
+        shell: powershell
+        run: |
+          .\scripts\Build.ps1 -Installer
+          $version = (Get-Item .\.build\app\ChepioMonitor.exe).VersionInfo.FileVersion -replace '\.0$',''
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw 'Tag and binary version differ' }
+          .\scripts\Test-Installer.ps1 -InstallerPath ".\dist\ChepioMonitor-$version-windows-x64-setup.exe"
+      - name: Publish the tested installer and checksum
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $draft = gh release view $tag --json isDraft --jq .isDraft 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --verify-tag --draft --title "Chepio Monitor $tag" --notes-file docs/release-notes.md
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } elseif ($draft -ne 'true') { throw 'This tag already has a published release' }
+          $files = @(Get-ChildItem -LiteralPath dist -File | Select-Object -ExpandProperty FullName)
+          gh release upload $tag @files --clobber
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release edit $tag --draft=false --latest

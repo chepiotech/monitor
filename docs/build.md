@@ -31,3 +31,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Test-Dis
 ```
 
 The probe renders on the primary display and checks secondary-display exclusion if present. [Test results](verification.md)
+
+## Publishing
+
+A version tag triggers the Windows release workflow. It uses the pinned Rust GNU compiler on Windows Server 2022, checks the tag against the executable version, then exercises installation, diagnostics, reinstall and uninstall. It uploads the tested installer and its checksum to a draft before publishing. Ordinary branch pushes only update source. [Release workflow](https://github.com/chepiotech/monitor/blob/main/.github/workflows/release.yml)

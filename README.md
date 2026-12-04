@@ -2,6 +2,10 @@
 
 A Windows x64 desktop monitor for a gaming PC with more than one screen. Keep the dashboard on the upper screen and read the game's displayed FPS on the primary screen alongside CPU, GPU and memory use.
 
+[Download the Windows x64 installer](https://github.com/chepiotech/monitor/releases/download/v0.1.0/ChepioMonitor-0.1.0-windows-x64-setup.exe) · [Release and checksum](https://github.com/chepiotech/monitor/releases/tag/v0.1.0)
+
+Open the installer, choose **Установить**, then move the dashboard with **••• → Разместить панель на экране**. Enable **Поверх окон** to pin it. If the FPS card requests trace access, choose its administrator button. The signed PawnIO driver and elevated sensor access may be needed for CPU temperature.
+
 ## Project documentation
 
 - [Build, install and uninstall](docs/build.md)

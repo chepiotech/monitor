@@ -12,7 +12,7 @@ namespace Chepio.Monitor
 {
     internal sealed class Reading
     {
-        internal string Kind;
+        internal string Id, Kind;
         internal double? Value;
         public string Name { get; set; }
         public string Text { get; set; }
@@ -165,9 +165,9 @@ namespace Chepio.Monitor
                     string name = Convert.ToString(row["Name"]);
                     if (name == "_Total") continue;
                     var device = new Device { Id = "disk/" + name, Name = "Диск " + name, Kind = "Storage" };
-                    if (row["PercentIdleTime"] != null) AddText(device, "Активное время", Format("Load", 100 - Math.Min(100, Convert.ToDouble(row["PercentIdleTime"]))));
-                    if (row["DiskReadBytesPersec"] != null) AddText(device, "Чтение", Format("Throughput", Convert.ToDouble(row["DiskReadBytesPersec"])));
-                    if (row["DiskWriteBytesPersec"] != null) AddText(device, "Запись", Format("Throughput", Convert.ToDouble(row["DiskWriteBytesPersec"])));
+                    if (row["PercentIdleTime"] != null) AddNumber(device, device.Id + "/load", "Активное время", "Load", 100 - Math.Min(100, Convert.ToDouble(row["PercentIdleTime"])));
+                    if (row["DiskReadBytesPersec"] != null) AddNumber(device, device.Id + "/read", "Чтение", "Throughput", Convert.ToDouble(row["DiskReadBytesPersec"]));
+                    if (row["DiskWriteBytesPersec"] != null) AddNumber(device, device.Id + "/write", "Запись", "Throughput", Convert.ToDouble(row["DiskWriteBytesPersec"]));
                     snapshot.Devices.Add(device);
                 }
             }
@@ -176,7 +176,8 @@ namespace Chepio.Monitor
 
         private void Collect(IHardware item, HardwareSnapshot snapshot)
         {
-            var device = new Device { Id = item.Identifier.ToString(), Name = item.Name, Kind = item.HardwareType.ToString() };
+            string name = item.Name.Split('\0')[0].Trim();
+            var device = new Device { Id = item.Identifier.ToString(), Name = name, Kind = item.HardwareType.ToString() };
             snapshot.Devices.Add(device);
             try
             {
@@ -189,11 +190,16 @@ namespace Chepio.Monitor
                     // This AMD register reads as zero when the low-level driver is unavailable.
                     if (item.HardwareType == HardwareType.Cpu && kind == "Temperature" && value == 0 &&
                         (!hasPawnIO || sensor.Name == "Core (Tctl/Tdie)")) value = null;
-                    device.Readings.Add(new Reading { Name = sensor.Name, Kind = kind, Value = value, Text = Format(kind, value) });
+                    AddNumber(device, sensor.Identifier.ToString(), sensor.Name, kind, value);
                 }
                 foreach (IHardware sub in item.SubHardware) Collect(sub, snapshot);
             }
             catch (Exception ex) { snapshot.Errors.Add(item.Name + " · " + ex.GetBaseException().Message); }
+        }
+
+        private static void AddNumber(Device device, string id, string name, string kind, double? value)
+        {
+            device.Readings.Add(new Reading { Id = id, Name = name, Kind = kind, Value = value, Text = Format(kind, value) });
         }
 
         private static string Format(string kind, double? value)

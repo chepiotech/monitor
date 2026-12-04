@@ -13,6 +13,7 @@ namespace Chepio.Monitor
         internal string Screen;
         internal int? Left, Top;
         internal double Width = 690, Height = 535;
+        internal readonly WidgetSelection Widget = new WidgetSelection();
 
         internal static Settings Load()
         {
@@ -29,6 +30,7 @@ namespace Chepio.Monitor
                 settings.Top = (int?)root.Attribute("y");
                 settings.Width = Size((double?)root.Attribute("width"), 690, 540, 3000);
                 settings.Height = Size((double?)root.Attribute("height"), 535, 435, 2000);
+                settings.Widget.Read(root.Element("widget"));
             }
             catch (Exception) { return new Settings(); }
             return settings;
@@ -47,6 +49,7 @@ namespace Chepio.Monitor
             root.SetAttributeValue("screen", Screen);
             root.SetAttributeValue("x", Left);
             root.SetAttributeValue("y", Top);
+            root.Add(Widget.Write());
             string staged = Path.Combine(Folder, Guid.NewGuid().ToString("N") + ".xml");
             try
             {

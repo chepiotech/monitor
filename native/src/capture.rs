@@ -41,7 +41,7 @@ pub extern "C" fn monitor_capture_start(session_id: u32) -> i32 {
     let session = format!("ChepioMonitor-Display-{session_id}");
     let child = command(&helper)
         .args(["--session_name", &session, "--stop_existing_session", "--output_stdout",
-               "--no_console_stats", "--write_display_metadata", "--exclude_dropped",
+               "--no_console_stats", "--v2_metrics", "--write_display_metadata", "--exclude_dropped",
                "--no_track_input", "--no_track_gpu", "--exclude", "dwm.exe",
                "--exclude", "ChepioMonitor.exe"])
         .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();

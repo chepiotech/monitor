@@ -1,0 +1,15 @@
+# Windows verification
+
+## Live frame capture
+
+Run `scripts/Test-Display.ps1` after building the application, in an interactive Windows session with ETW permission. The probe opens a small Direct3D 11 window, creates a DXGI flip-discard swap chain, clears and presents frames. It requests the same capture backend as the dashboard and uses the same primary-display window filter. With two or more screens it moves the rendering window to a secondary screen. Finally it closes the renderer and checks that old frame samples expire.
+
+On 2026-12-04 the probe observed **58.1 displayed FPS** from its rendering process on a three-display Windows PC. The process ceased to qualify after moving to the secondary screen. Its frame rate expired after exit. This is a measurement of the test renderer. Individual games can use different presentation paths.
+
+The pinned PresentMon 2.6.0 command explicitly selects `--v2_metrics` to obtain the `DisplayedTime` column. A regression test with a real renderer caught a schema mismatch that column-level tests could not detect.
+
+## Sensors and UI
+
+The Rust tests exercise CPU deltas, per-process, per-display and per-swap-chain isolation, missing values and sample expiration. Windows UI Automation verified hardware updates, device selection, the topmost style bit and compact-mode size changes in the normal desktop application.
+
+An ordinary account could read GPU temperature and system utilization. With signed PawnIO 2.2.0 running and an elevated dashboard, diagnostics reported a CPU die temperature, a discrete GPU temperature, two NVMe devices and two DIMMs. Diagnostics output contains local device information and is kept out of the repository.

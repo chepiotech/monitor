@@ -1,8 +1,8 @@
-# Chepio Monitor 0.2.0
+# Chepio Monitor 0.3.0
 
-The dashboard now opens automatically when you sign in to Windows. Administrator setup installs the application in Program Files and registers a visible logon task for the installing account. It can start with CPU sensor and game FPS access after one-time Windows consent. A standard-user setup uses the current user's Startup apps. Change the setting under **••• → Запускать при входе в Windows**.
+Choose **Виджет** to show just four small columns on your Windows desktop. The 260 × 52 widget shows primary-screen FPS, CPU and GPU load and temperatures, plus the percentage and amount of RAM in use. Drag a reading to move it. Double-click or press **Ctrl+M** to reopen the full dashboard. The **⋮** menu includes screen selection, pinning and startup.
 
-The Russian-language Windows x64 dashboard shows CPU and GPU load, temperatures, physical RAM, storage, network interfaces and supported board sensors. The compact panel can stay pinned on a second display while the game runs on the primary display.
+The widget remembers its placement and mode for the next Windows sign-in. Existing compact-mode settings open the new widget. The full Russian-language dashboard also lists storage, network and supported board sensors.
 
 Open the Windows x64 setup executable attached to this release. Setup includes the desktop application, PresentMon, the sensor libraries, documentation, licenses and corresponding sources. Windows 10 22H2 or Windows 11 with .NET Framework 4.8 or later is required.
 

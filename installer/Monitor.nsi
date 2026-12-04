@@ -15,11 +15,11 @@ AllowSkipFiles off
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 BrandingText "Chepio.tech"
-VIProductVersion "0.2.0.0"
+VIProductVersion "0.3.0.0"
 VIAddVersionKey "ProductName" "Chepio Monitor"
 VIAddVersionKey "FileDescription" "Chepio Monitor Setup"
 VIAddVersionKey "CompanyName" "Chepio.tech"
-VIAddVersionKey "FileVersion" "0.2.0"
+VIAddVersionKey "FileVersion" "0.3.0"
 VIAddVersionKey "LegalCopyright" "Chepio.tech"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChepioMonitor"
 !define MUI_ICON "${ART}\Monitor.ico"
@@ -115,7 +115,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Chepio Monitor.lnk" "$INSTDIR\ChepioMonitor.exe"
   WriteRegStr SHCTX "${ARP}" "DisplayName" "Chepio Monitor"
   WriteRegStr SHCTX "${ARP}" "Publisher" "Chepio.tech"
-  WriteRegStr SHCTX "${ARP}" "DisplayVersion" "0.2.0"
+  WriteRegStr SHCTX "${ARP}" "DisplayVersion" "0.3.0"
   WriteRegStr SHCTX "${ARP}" "DisplayIcon" "$INSTDIR\ChepioMonitor.exe"
   WriteRegStr SHCTX "${ARP}" "InstallLocation" "$INSTDIR"
   WriteRegStr SHCTX "${ARP}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

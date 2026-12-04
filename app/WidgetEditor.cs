@@ -21,7 +21,7 @@ namespace Chepio.Monitor
         private readonly Dictionary<WidgetSensor, TextBlock> values = new Dictionary<WidgetSensor, TextBlock>();
         private readonly Dictionary<string, CheckBox> checks = new Dictionary<string, CheckBox>();
         private int revision = -1;
-        private bool hasSample;
+        private bool hasSample, synchronizing;
         private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(178,194,201));
         private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(161,227,192));
 
@@ -31,12 +31,18 @@ namespace Chepio.Monitor
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WidgetEditor.xaml")) Window = (Window)XamlReader.Load(stream);
             Window.Icon = ApplicationIcon.WindowImage;
             foreach (string id in WidgetSelection.Summary) Get<UniformGrid>("Summary").Children.Add(Choice(id, id, null));
-            Get<CheckBox>("AllTemperatures").Click += delegate {
-                options.SetTemperatures(!options.AllTemperatures || options.HasTemperatureExceptions);
-                foreach (var check in checks) check.Value.IsChecked = options.Shows(check.Key);
+            var all = Get<CheckBox>("AllTemperatures");
+            RoutedEventHandler bulk = delegate {
+                if (synchronizing) return;
+                options.SetTemperatures(options.HasTemperatureExceptions || all.IsChecked == true);
+                synchronizing = true;
+                try { foreach (var check in checks) check.Value.IsChecked = options.Shows(check.Key); }
+                finally { synchronizing = false; }
                 Apply();
             };
-            Get<CheckBox>("OtherSensors").Click += delegate { ShowRows(true); };
+            all.Checked += bulk; all.Unchecked += bulk;
+            var other = Get<CheckBox>("OtherSensors");
+            other.Checked += delegate { ShowRows(true); }; other.Unchecked += delegate { ShowRows(true); };
             Get<TextBox>("Search").TextChanged += delegate { ShowRows(true); };
             Get<Button>("Done").Click += delegate { Window.Close(); };
             Get<Button>("Thresholds").Click += delegate { new ThresholdEditor(options, sensors, changed).Show(Window); };
@@ -48,13 +54,19 @@ namespace Chepio.Monitor
             var check = new CheckBox { Content = label, IsChecked = options.Shows(key), Margin = new Thickness(0,2,4,2) };
             AutomationProperties.SetAutomationId(check, "Select:" + key);
             if (sensor != null) { check.ToolTip = sensor.Description; checks[key] = check; }
-            check.Click += delegate { options.Set(key, check.IsChecked == true, sensor); Apply(); };
+            RoutedEventHandler update = delegate {
+                if (synchronizing) return;
+                options.Set(key, check.IsChecked == true, sensor); Apply();
+            };
+            check.Checked += update; check.Unchecked += update;
             return check;
         }
         private void Apply() { UpdateCount(); changed(); }
         private void UpdateCount()
         {
-            Get<CheckBox>("AllTemperatures").IsChecked = options.HasTemperatureExceptions ? (bool?)null : options.AllTemperatures;
+            synchronizing = true;
+            try { Get<CheckBox>("AllTemperatures").IsChecked = options.HasTemperatureExceptions ? (bool?)null : options.AllTemperatures; }
+            finally { synchronizing = false; }
             Get<TextBlock>("Count").Text = "Показателей на виджете: " + (WidgetSelection.Summary.Count(options.Shows) + sensors.Ordered.Count(s => options.Shows(s.Key)));
         }
         internal void Refresh()

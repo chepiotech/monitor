@@ -1,6 +1,8 @@
-# Chepio Monitor 0.4.0
+# Chepio Monitor 0.4.1
 
 The widget now shows all available hardware temperature channels, including memory, drives and board sensors where the hardware exposes them. Choose **⋮ → Настроить виджет…** to add or remove individual readings. You can also add fan speeds, clocks and other numeric sensors.
+
+Version 0.4.1 also saves checkbox changes made through Windows accessibility tools.
 
 Normal, warning and critical readings appear in green, orange and red. Open **Пороги цветов…** to change an individual reading's boundaries or the direction of its scale. Storage and memory device thresholds take priority over display presets where available.
 

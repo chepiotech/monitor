@@ -48,6 +48,12 @@ $editorType = $assembly.GetType('Chepio.Monitor.WidgetEditor', $true)
 $editor = $editorType.GetConstructors($members)[0].Invoke(@($options,$catalog,[Action]{}))
 $picker = $editorType.GetField('Window',$members).GetValue($editor)
 if ($picker.FindName('Summary').Children.Count -ne 4 -or !$picker.FindName('AllTemperatures').IsChecked) { throw 'Editor defaults do not match widget' }
+$fpsCheck = $picker.FindName('Summary').Children[0]
+$peer = [Windows.Automation.Peers.CheckBoxAutomationPeer]::new($fpsCheck)
+$toggle = [Windows.Automation.Provider.IToggleProvider].GetMethod('Toggle')
+$toggle.Invoke($peer,@())
+if ($options.GetType().GetMethod('Shows',$members).Invoke($options,@('FPS'))) { throw 'Windows accessibility toggle did not change the saved selection' }
+$toggle.Invoke($peer,@())
 foreach ($key in @('FPS','CPU','GPU','RAM')) { $set.Invoke($options,@($key,$false,$null)) }
 $rebuild = $dashboardType.GetMethod('RebuildWidget',$members)
 $rebuild.Invoke($dashboard,@())

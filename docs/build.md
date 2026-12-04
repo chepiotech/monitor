@@ -13,7 +13,7 @@ The script runs the Rust tests, builds the native DLL, resolves the managed depe
 | Output | Location |
 | --- | --- |
 | Directly runnable application and libraries | `.build/app/ChepioMonitor.exe` |
-| Offline installer | `dist/ChepioMonitor-0.4.0-windows-x64-setup.exe` |
+| Offline installer | `dist/ChepioMonitor-0.4.1-windows-x64-setup.exe` |
 | Installer SHA-256 | Same directory, filename ending in `.exe.sha256` |
 
 ## Installation and removal

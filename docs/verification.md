@@ -37,3 +37,13 @@ On 2026-12-04 the window measured 260 × 52 physical pixels at 100% and 390 × 7
 The downloaded 0.3.0 installer matched the SHA-256 file and GitHub asset digest `9ab81b8fcd60e59ceb076f520f6e48934078734f51e5b27b4b52e468e021996d`. It upgraded an existing 0.2.0 installation. [Release and checksum](https://github.com/chepiotech/monitor/releases/tag/v0.3.0) · [Windows build and checks](https://github.com/chepiotech/monitor/actions/runs/47313728015)
 
 After closing the widget, starting the registered task restored it at exactly the same coordinates on the upper screen, pinned and measuring 260 × 52 physical pixels. The installed widget displayed 64 FPS from a Direct3D 11 renderer on the primary display alongside live CPU and GPU load, both temperatures and RAM usage. The check used the current signed-in session.
+
+## Published 0.4.1 on a desktop PC
+
+The x64 installer downloaded on 2026-12-04 matched its manifest and GitHub asset digest `059eb8d7c0342aa7453b4dd3479fef0bdf482cea092f281723eaca93c18df6f8`. It upgraded 0.3.0 in Program Files, retained the existing sign-in task and restored the pinned widget at its previous position. [Release and checksum](https://github.com/chepiotech/monitor/releases/tag/v0.4.1) · [Windows build and checks](https://github.com/chepiotech/monitor/actions/runs/47318000476)
+
+The installed widget displayed all 17 available thermometers on the test PC, including both memory modules, two storage devices and the motherboard controller. Removing one drive sensor, reopening through the scheduled task and checking the selection verified persistence. Restoring that sensor brought back all 17. Temporarily moving the RAM usage boundaries across the current reading produced red, orange and green in the running widget. The automatic rule was restored afterward. A Direct3D 11 test window on the primary display produced 63 displayed FPS.
+
+Windows Explorer confirmed a notification-area entry for the installed process. The tray interaction test exercised hiding, editing while hidden, restoring and exiting the dashboard. The executable, downloaded installer and installed uninstaller matched the supplied icon at nine native sizes. The Start shortcut referenced the installed executable's first icon.
+
+After building, run `scripts/Test-WidgetSensors.ps1` for sensor identity, reconnection, classification and threshold boundaries. Run `scripts/Test-WidgetLayout.ps1` in STA PowerShell for WPF color, accessible selection and layout checks. Run `scripts/Test-WidgetTray.ps1` from an interactive Windows desktop for the notification icon and menu.

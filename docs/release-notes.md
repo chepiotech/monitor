@@ -1,8 +1,10 @@
-# Chepio Monitor 0.3.0
+# Chepio Monitor 0.4.0
 
-Choose **Виджет** to show just four small columns on your Windows desktop. The 260 × 52 widget shows primary-screen FPS, CPU and GPU load and temperatures, plus the percentage and amount of RAM in use. Drag a reading to move it. Double-click or press **Ctrl+M** to reopen the full dashboard. The **⋮** menu includes screen selection, pinning and startup.
+The widget now shows all available hardware temperature channels, including memory, drives and board sensors where the hardware exposes them. Choose **⋮ → Настроить виджет…** to add or remove individual readings. You can also add fan speeds, clocks and other numeric sensors.
 
-The widget remembers its placement and mode for the next Windows sign-in. Existing compact-mode settings open the new widget. The full Russian-language dashboard also lists storage, network and supported board sensors.
+Normal, warning and critical readings appear in green, orange and red. Open **Пороги цветов…** to change an individual reading's boundaries or the direction of its scale. Storage and memory device thresholds take priority over display presets where available.
+
+Right-click the Chepio Monitor tray icon to show or hide the window, switch view, open settings or exit. The new Monitor artwork appears in the tray, executables, setup, windows and Start shortcut. The upgrade retains the saved monitor, pinning and Windows sign-in choice.
 
 Open the Windows x64 setup executable attached to this release. Setup includes the desktop application, PresentMon, the sensor libraries, documentation, licenses and corresponding sources. Windows 10 22H2 or Windows 11 with .NET Framework 4.8 or later is required.
 

@@ -13,12 +13,14 @@ The script runs the Rust tests, builds the native DLL, resolves the managed depe
 | Output | Location |
 | --- | --- |
 | Directly runnable application and libraries | `.build/app/ChepioMonitor.exe` |
-| Offline installer | `dist/ChepioMonitor-0.3.0-windows-x64-setup.exe` |
+| Offline installer | `dist/ChepioMonitor-0.4.0-windows-x64-setup.exe` |
 | Installer SHA-256 | Same directory, filename ending in `.exe.sha256` |
 
 ## Installation and removal
 
 Open the setup executable and choose **Установить**. The completion page launches the application. The Chepio wordmark, application icon and welcome artwork follow the File Forge installer layout. The application and installer are unsigned. The release includes the installer's SHA-256 checksum. The separate PawnIO driver carries its publisher's digital signature.
+
+The root file `Monitor Icon` is the supplied transparent PNG. The build scales it into nine icon frames from 16 to 256 pixels. Windows uses these frames for the desktop executable, tray, Start shortcut, installer and uninstaller. The desktop windows and setup welcome image use the same artwork.
 
 With administrator consent the installer uses `%ProgramFiles%\Chepio Monitor` and registers a visible interactive logon task for the installing account. Standard users install under `%LOCALAPPDATA%\Programs\Chepio Monitor` with a current-user Run entry. To migrate a previous per-user installation to Program Files, remove the old copy through Windows Installed apps first. Window settings stay in the local profile.
 
